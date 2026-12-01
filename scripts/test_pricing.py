@@ -11,6 +11,9 @@ class PricingTests(unittest.TestCase):
     def test_score_floor(self):
         self.assertEqual(score_to_vss(3.9, scale=1.0), 3)
         self.assertEqual(score_to_vss(0.1, scale=1.0, min_vss=1), 1)
+        self.assertEqual(score_to_vss(5.3, scale=10.0), 53)
+        # scale below 1 is clamped up
+        self.assertEqual(score_to_vss(5.0, scale=0.5), 5)
 
     def test_pack_high_first_two_tiers(self):
         # 10050 VSS → 1 emerald coin (10000) + 5 copper (50) ; 0 truncated

@@ -1,0 +1,131 @@
+.bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  padding: 0.85rem 1.1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 9rem;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  color: var(--fg);
+}
+
+.subtitle {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.searchWrap {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 2rem 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--fg);
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+.input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.clear {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+}
+
+.clear:hover {
+  color: var(--fg);
+}
+
+.hint {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.hint code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  background: var(--chip);
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+}
+
+.status {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  background: var(--chip);
+  color: var(--fg);
+  max-width: 14rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ok {
+  border-color: #3d7a4a;
+  color: #b6e3c0;
+}
+
+.bad {
+  border-color: #8a3a3a;
+  color: #f0b4b4;
+}
+
+.warn {
+  border-color: #8a6a2a;
+  color: #e8d39a;
+}
+
+@media (max-width: 720px) {
+  .bar {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .searchWrap,
+  .hint,
+  .status {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

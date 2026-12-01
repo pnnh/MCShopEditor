@@ -1,0 +1,123 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--panel-alt);
+  overflow: auto;
+}
+
+.header {
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--fg);
+  position: sticky;
+  top: 0;
+  background: var(--panel-alt);
+  z-index: 1;
+}
+
+.empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.error {
+  margin: 0.75rem 0.9rem 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  background: #3a1f1f;
+  color: #f0b4b4;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+
+.hero {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 1rem 0.9rem 0.5rem;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.id {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  word-break: break-all;
+}
+
+.props {
+  margin: 0.5rem 0 1.25rem;
+  padding: 0 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.row dt {
+  margin: 0;
+  color: var(--muted);
+}
+
+.row dd {
+  margin: 0;
+  color: var(--fg);
+  word-break: break-word;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+
+.tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.tags li {
+  background: var(--chip);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.72rem;
+}
+
+.refreshing {
+  margin: 0 0.9rem 1rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.priceWithScale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.priceWithScale strong {
+  font-size: 0.95rem;
+  font-weight: 650;
+}

@@ -15,14 +15,15 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from filters import accept_cost, is_excluded  # noqa: E402
+from catalog import PricingConfig, enrich_item, load_toml  # noqa: E402
 from fusion_client import (  # noqa: E402
     FusionClient,
     FusionConnectionError,
     FusionError,
     FusionRpcError,
 )
-from pricing import buy_and_sell, denoms_from_config  # noqa: E402
+from pricing import DEFAULT_DENOMS, denoms_from_config  # noqa: E402
+from pricing_rules import rules_from_config  # noqa: E402
 from shop_nbt import build_shop, save_shop  # noqa: E402
 
 LOG = logging.getLogger("export_shop")
@@ -76,32 +77,25 @@ def setup_logging(log_file: Path | None, verbose: bool = False) -> Path:
     return log_file
 
 
-def load_toml(path: Path) -> dict[str, Any]:
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        import tomli as tomllib  # type: ignore
-    return tomllib.loads(path.read_text(encoding="utf-8"))
-
-
-def categorize(item: dict[str, Any]) -> str:
-    tags = item.get("tags") or []
-    tid = item.get("id", "")
-    tagset = set(tags)
-    if any(t.startswith("minecraft:logs") or "planks" in t for t in tagset):
-        return "木材与植物"
-    if any("foods" in t or t.endswith("_foods") for t in tagset):
-        return "食物"
-    if any("tools" in t or "weapons" in t or "armors" in t for t in tagset):
-        return "工具装备"
-    if tid.startswith("minecraft:") and ("ore" in tid or "ingot" in tid or "gem" in tid):
-        return "材料"
-    if item.get("modId") and item["modId"] != "minecraft":
-        return f"模组:{item['modId']}"
-    return "杂项"
+def pricing_config_from_args(args: argparse.Namespace) -> PricingConfig:
+    return PricingConfig(
+        scale=args.scale,
+        min_vss=args.min_vss,
+        fee=args.fee,
+        sell_prefer_low=args.sell_prefer_low,
+        denoms=args.denoms,
+        exclude_prefixes=args.exclude_prefixes,
+        exclude_suffixes=args.exclude_suffixes,
+        exclude_contains=args.exclude_contains,
+        exclude_mod_ids=args.exclude_mod_ids,
+        exclude_exact_ids=args.exclude_exact_ids,
+        require_ca_valid=args.require_ca_valid,
+        rules=getattr(args, "pricing_rules", None) or PricingConfig().rules,
+    )
 
 
 def collect_items(client: FusionClient, args: argparse.Namespace) -> list[dict[str, Any]]:
+    cfg = pricing_config_from_args(args)
     rows: list[dict[str, Any]] = []
     skipped = 0
     page = 0
@@ -133,49 +127,41 @@ def collect_items(client: FusionClient, args: argparse.Namespace) -> list[dict[s
         for i, summary in enumerate(batch):
             item_id = summary["id"]
             scanned = page * page_size + i + 1
-            if is_excluded(
-                item_id,
-                prefixes=args.exclude_prefixes,
-                suffixes=args.exclude_suffixes,
-                contains=args.exclude_contains,
-                mod_ids=args.exclude_mod_ids,
-                exact_ids=args.exclude_exact_ids,
-            ):
-                skipped += 1
-                continue
             try:
-                detail = client.get_item(item_id)
-                cost = client.get_cost(item_id)
+                row = enrich_item(client, item_id, cfg, summary=summary, require_cost=True)
             except FusionConnectionError:
                 raise
             except Exception as e:
                 skipped += 1
                 LOG.warning("skip %s: %s", item_id, e)
                 continue
-            if not accept_cost(cost, require_valid=args.require_ca_valid):
+            if row is None:
                 skipped += 1
                 continue
-            priced = buy_and_sell(
-                float(cost["score"]),
-                scale=args.scale,
-                min_vss=args.min_vss,
-                fee=args.fee,
-                denoms=args.denoms,
-                sell_prefer_low=args.sell_prefer_low,
-            )
-            cat = categorize(detail)
-            rows.append(
-                {
-                    "id": item_id,
-                    "displayName": detail.get("displayName") or summary.get("displayName"),
-                    "modId": detail.get("modId") or summary.get("modId"),
-                    "tags": detail.get("tags") or [],
-                    "score": cost.get("score"),
-                    "tier": cost.get("tier"),
-                    "category": cat,
-                    **priced,
-                }
-            )
+            # Keep export row shape close to prior items.json (drop web-only fields)
+            export_row = {
+                "id": row["id"],
+                "displayName": row.get("displayName"),
+                "modId": row.get("modId"),
+                "tags": row.get("tags") or [],
+                "score": row.get("score"),
+                "tier": row.get("tier"),
+                "category": row.get("category"),
+                "buy_vss": row.get("buy_vss"),
+                "buy_tiers": row.get("buy_tiers"),
+                "buy_truncated_vss": row.get("buy_truncated_vss"),
+                "sell_vss": row.get("sell_vss"),
+                "sell_tiers": row.get("sell_tiers"),
+                "sell_truncated_vss": row.get("sell_truncated_vss"),
+                "fee": row.get("fee"),
+                "effective_score": row.get("effective_score"),
+                "ca_buy_vss": row.get("ca_buy_vss"),
+                "pricing_source": row.get("pricing_source"),
+                "pricing_source_label": row.get("pricing_source_label"),
+                "pricing_notes": row.get("pricing_notes") or [],
+                "applied_multiplier": row.get("applied_multiplier"),
+            }
+            rows.append(export_row)
             accepted = len(rows)
             if accepted <= 30 or accepted % 10 == 0 or (target and accepted >= target):
                 pct = ""
@@ -190,7 +176,7 @@ def collect_items(client: FusionClient, args: argparse.Namespace) -> list[dict[s
                     page + 1,
                     max(total_pages, 1),
                     item_id,
-                    cat,
+                    export_row.get("category"),
                     pct,
                 )
             if target and accepted >= target:
@@ -216,11 +202,15 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         "modId",
         "category",
         "score",
+        "effective_score",
         "tier",
         "buy_vss",
+        "ca_buy_vss",
         "sell_vss",
+        "pricing_source",
         "buy_tiers",
         "sell_tiers",
+        "pricing_notes",
     ]
     with path.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
@@ -229,6 +219,7 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
             row = dict(r)
             row["buy_tiers"] = json.dumps(r.get("buy_tiers"), ensure_ascii=False)
             row["sell_tiers"] = json.dumps(r.get("sell_tiers"), ensure_ascii=False)
+            row["pricing_notes"] = json.dumps(r.get("pricing_notes") or [], ensure_ascii=False)
             w.writerow(row)
 
 
@@ -281,14 +272,14 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("-v", "--verbose", action="store_true", help="DEBUG logging to console")
     args = p.parse_args()
     cfg = load_toml(args.config) if args.config.exists() else {}
-    args.scale = args.scale if args.scale is not None else float(cfg.get("score_to_vss_scale", 1.0))
+    args.scale = args.scale if args.scale is not None else float(cfg.get("score_to_vss_scale", 10.0))
+    if args.scale < 1.0:
+        args.scale = 1.0
     args.min_vss = float(cfg.get("min_vss", 1.0))
     args.fee = args.fee if args.fee is not None else float(cfg.get("sell_fee", 0.20))
     args.sell_prefer_low = bool(cfg.get("sell_prefer_low", True))
     args.denoms = denoms_from_config(cfg.get("denominations") or [])
     if not args.denoms:
-        from pricing import DEFAULT_DENOMS
-
         args.denoms = DEFAULT_DENOMS
     filt = cfg.get("filters") or {}
     args.exclude_prefixes = list(filt.get("exclude_id_prefixes") or [])
@@ -297,6 +288,7 @@ def parse_args() -> argparse.Namespace:
     args.exclude_mod_ids = list(filt.get("exclude_mod_ids") or [])
     args.exclude_exact_ids = list(filt.get("exclude_exact_ids") or [])
     args.require_ca_valid = bool(filt.get("require_ca_valid", True))
+    args.pricing_rules = rules_from_config(cfg.get("pricing_rules"))
     if args.limit == 0:
         args.limit = None
     if args.all_namespaces or args.namespace == "":

@@ -1,0 +1,33 @@
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  vertical-align: middle;
+}
+
+.label {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.select,
+.input {
+  font: inherit;
+  font-size: 0.8rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  color: var(--fg);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.15rem 0.35rem;
+}
+
+.input {
+  width: 4.5rem;
+}
+
+.hint {
+  font-size: 0.65rem;
+  color: var(--muted);
+}

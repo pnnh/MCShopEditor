@@ -1,5 +1,6 @@
 # Complexity Analyzer score → VSS virtual gold units
-score_to_vss_scale = 1.0
+# Unified scale: buy_vss ≈ floor(effective_score × scale). Must be >= 1 (default 10).
+score_to_vss_scale = 10.0
 min_vss = 1.0
 sell_fee = 0.20
 sell_prefer_low = true
@@ -41,6 +42,48 @@ value = 100000
 id = "lightmanscurrency:coin_netherite"
 kind = "item"
 value = 1000000
+
+# ---------------------------------------------------------------------------
+# Pricing rules (applied after CA score; GeoScan remains optional / off by default)
+#
+# Priority:
+#   1) Exact override (id) with buy_vss → absolute shop buy price (fee still applies to sell)
+#   2) Exact override with score → replace CA score, then multipliers
+#   3) Multipliers (id / namespace / tag / tag_contains) — product of all matches
+#   4) Soft multipliers — only when CA score ≤ max_ca_score (leaf / weak signal tweaks)
+#
+# pricing_source in exports / Web: ca_only | adjusted | override
+# ---------------------------------------------------------------------------
+[pricing_rules]
+
+# Examples (uncomment / extend per pack). Prefer explicit ids for quest/currency anchors.
+
+# [[pricing_rules.overrides]]
+# id = "minecraft:diamond"
+# buy_vss = 500
+# note = "运营锚定：钻石买价"
+
+# [[pricing_rules.multipliers]]
+# namespace = "allthemodium"
+# multiplier = 1.35
+# note = "ATM 终局材料上浮"
+
+# [[pricing_rules.multipliers]]
+# tag_contains = "ingots"
+# multiplier = 1.05
+# note = "锭类略上浮"
+
+[[pricing_rules.soft_multipliers]]
+tag_contains = "foods"
+max_ca_score = 2.0
+multiplier = 0.9
+note = "低 CA 食物叶子略降"
+
+[[pricing_rules.soft_multipliers]]
+tag_contains = "fuels"
+max_ca_score = 2.0
+multiplier = 0.95
+note = "低 CA 燃料叶子略降"
 
 # ---------------------------------------------------------------------------
 # Filters — tuned for large NeoForge packs (ATM10 8.x style)

@@ -39,9 +39,11 @@ class PricedOffer:
     truncated_vss: int
 
 
-def score_to_vss(score: float, scale: float = 1.0, min_vss: float = 1.0) -> int:
+def score_to_vss(score: float, scale: float = 10.0, min_vss: float = 1.0) -> int:
     if score != score or score <= 0:
         return 0
+    if scale < 1.0:
+        scale = 1.0
     return max(int(min_vss), int(score * scale))
 
 
@@ -98,7 +100,7 @@ def _pack_prefer_low(amount_vss: int, denoms: Sequence[Denom]) -> PricedOffer:
 def buy_and_sell(
     score: float,
     *,
-    scale: float = 1.0,
+    scale: float = 10.0,
     min_vss: float = 1.0,
     fee: float = 0.20,
     denoms: Sequence[Denom] = DEFAULT_DENOMS,

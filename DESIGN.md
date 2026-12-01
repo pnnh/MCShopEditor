@@ -12,8 +12,11 @@
 | 6 | `lightmanscurrency:coin_diamond` | 物品 | 100000 |
 | 7 | `lightmanscurrency:coin_netherite` | 物品 | 1000000 |
 
-定价：CA `score × scale` → VSS 整数；再 **高面值优先** 拆成 **至多 2 档**，余数抹零。  
-卖价：`floor(buy_vss × (1−fee))`，默认可偏好低面值拆分。
+定价：**主源** CA `score`；统一倍率 `score_to_vss_scale`（默认 10，≥1）；可选 `[pricing_rules]`（精确 `buy_vss`/`score` 覆盖、namespace/tag 倍率、低分 soft 调整）。  
+流程：CA score → 规则得到 `effective_score`（或绝对 `buy_vss`）→ `× scale` → VSS 整数 → **高面值优先** 至多 2 档，余数抹零。  
+卖价：`floor(buy_vss × (1−fee))`，默认可偏好低面值拆分。  
+Web 可用临时倍率预览（localStorage），导出仍用配置文件中的 `score_to_vss_scale`。  
+标注 `pricing_source`：`ca_only` / `adjusted` / `override`。不默认依赖 GeoScan。
 
 落店时按**分类商店类型**分流（ViScriptShop 1.2.5）：
 

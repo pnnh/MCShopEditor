@@ -12,18 +12,20 @@
 - 目录分类使用 **通用货币**（`shopType.currency`，仅 `money`）
 - 追加「货币兑换」分类（`item_for_item`，LC 币阶梯 + 绿宝石互通）
 - ATM 向排除规则、进度日志、连接失败友好提示
+- **Web UI**（`web/` + FastAPI）：JEI 风格搜索、价格/分类建议（不写 `.shop`）
 
 ## 依赖
 
 | 依赖 | 说明 |
 |------|------|
-| Python 3.11+ | 导出脚本 |
+| Python 3.11+ | 导出脚本与 FastAPI |
+| Node.js 20+ | Web 前端（`web/`） |
 | 运行中的 MCFusionAgent 桥接 | 默认 `http://127.0.0.1:25610`（客户端进世界） |
 | JEI + Complexity Analyzer | 由游戏侧提供物品与分数 |
 | ViScriptShop（可选） | 游戏内加载/验收 `.shop` |
 | Lightman's Currency（可选） | 「货币兑换」与样例支付物 |
 
-Python 包见 `requirements.txt`（`requests`、`nbtlib`）。
+Python 包见 `requirements.txt`（`requests`、`nbtlib`、`fastapi`、`uvicorn`）。
 
 ## 准备
 
@@ -39,6 +41,29 @@ uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
 Cursor 可在本仓库或 MCFusionAgent 根目录配置 MCP，指向 `http://127.0.0.1:25610/mcp`，Header：`Authorization: Bearer ${env:MCFUSION_TOKEN}`。
+
+## Web UI（搜索 + 价格建议）
+
+给玩家提供 GUI：按 JEI 风格语法搜索物品，查看元数据与建议买/卖价、分类；**不会**自动生成 `.shop`。
+
+```bash
+# 终端 1：API（复用 scripts/，默认端口 8765）
+export MCFUSION_TOKEN='你的令牌'
+.venv/bin/uvicorn api.main:app --reload --host 127.0.0.1 --port 8765
+
+# 终端 2：前端（开发时代理 /api → 8765）
+cd web
+npm install
+npm run dev
+```
+
+浏览器打开 `http://localhost:3000`。搜索语法子集：普通关键词、`@modid`、`#tag` / `#ns:path`（AND）。
+
+物品图标：依赖 MCFusionAgent `bridge.icons.enabled`（list/get 返回 `iconUrl`）。本 API 将桥接地址改写为 `/api/icons/...` 并服务端 Bearer 拉 PNG，浏览器不接触令牌；图标不可用时回退占位图。
+
+定价：默认以 CA score 为主；`score_to_vss_scale`（默认 **10**，须 ≥1）统一把 score 换成买价。可选 `[pricing_rules]` 做覆盖/倍率。Web 详情在建议买价旁可选临时倍率（1/5/10/20/50/100 或自定义，上限 1000），本地 `localStorage` 记住；买/卖价与拆分会随倍率重算。
+
+可选：`web/.env.local` 中设置 `MCSHOP_API_PROXY=http://127.0.0.1:8765`（见 `.env.local.example`）。
 
 ## 试运行 vs 全量
 
@@ -102,8 +127,11 @@ ATM 级全量不宜当作运营店：导出是原料；用 `--buy-only`、`--max
 
 ```bash
 .venv/bin/python scripts/test_pricing.py
+.venv/bin/python scripts/test_pricing_rules.py
 .venv/bin/python scripts/test_filters.py
 .venv/bin/python scripts/test_shop_nbt.py
+.venv/bin/python scripts/test_catalog.py
+.venv/bin/python scripts/test_icons.py
 ```
 
 ## 游戏内验收

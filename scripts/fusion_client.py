@@ -127,6 +127,7 @@ class FusionClient:
         *,
         query: str | None = None,
         namespace: str | None = None,
+        tag: str | None = None,
         page: int = 0,
         page_size: int = 64,
     ) -> dict[str, Any]:
@@ -135,6 +136,8 @@ class FusionClient:
             params["query"] = query
         if namespace:
             params["namespace"] = namespace
+        if tag:
+            params["tag"] = tag
         return self.rpc("fusion.items.list", params)
 
     def get_item(self, item_id: str) -> dict[str, Any]:
@@ -142,3 +145,39 @@ class FusionClient:
 
     def get_cost(self, item_id: str) -> dict[str, Any]:
         return self.rpc("fusion.cost.get", {"item": item_id})
+
+    def fetch_icon_png(self, icon_rel: str) -> tuple[bytes, dict[str, str]]:
+        """GET /iconscache/{rel} with Bearer; returns (body, response headers of interest)."""
+        rel = icon_rel.lstrip("/")
+        url = f"{self.base_url}/iconscache/{rel}"
+        try:
+            r = requests.get(
+                url,
+                headers={"Authorization": f"Bearer {self.token}"},
+                timeout=self.timeout,
+            )
+        except requests.exceptions.ConnectionError as e:
+            raise FusionConnectionError(_friendly_connection_message(self.base_url, e)) from e
+        except requests.exceptions.Timeout as e:
+            raise FusionConnectionError(
+                f"拉取图标超时：{url}（timeout={self.timeout}s）"
+            ) from e
+        except requests.exceptions.RequestException as e:
+            raise FusionConnectionError(f"拉取图标失败：{url}：{e}") from e
+
+        if r.status_code in (401, 403):
+            raise FusionRpcError(
+                f"鉴权失败 HTTP {r.status_code}：拉取图标时令牌无效。\n{r.text[:300]}"
+            )
+        if r.status_code == 404:
+            raise FusionRpcError(f"图标不存在：{rel}")
+        if r.status_code == 503:
+            raise FusionRpcError(f"图标不可用（503）：{r.text[:300]}")
+        if r.status_code >= 400:
+            raise FusionRpcError(f"拉取图标 HTTP {r.status_code}：{r.text[:300]}")
+
+        headers = {
+            "content-type": r.headers.get("Content-Type", "image/png"),
+            "cache-control": r.headers.get("Cache-Control", "public, max-age=86400"),
+        }
+        return r.content, headers

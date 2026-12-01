@@ -1,0 +1,74 @@
+export type ItemSummary = {
+  id: string;
+  displayName: string;
+  modId: string;
+  /** Proxied path e.g. /api/icons/minecraft/diamond.png */
+  iconUrl?: string | null;
+};
+
+export type TierPay = {
+  denom_id: string;
+  kind: string;
+  count: number;
+};
+
+export type ItemDetail = {
+  id: string;
+  displayName: string;
+  modId?: string;
+  modName?: string;
+  iconUrl?: string | null;
+  tags?: string[];
+  creativeTabs?: string[];
+  category?: string;
+  score?: number | null;
+  tier?: string | null;
+  valid?: boolean | null;
+  ready?: boolean | null;
+  cost_error?: string;
+  buy_vss?: number;
+  sell_vss?: number;
+  buy_tiers?: TierPay[];
+  sell_tiers?: TierPay[];
+  buy_truncated_vss?: number;
+  sell_truncated_vss?: number;
+  fee?: number;
+  /** CA score after multipliers (before VSS scale/floor), when priced */
+  effective_score?: number;
+  /** buy_vss if priced from raw CA only (no rules) */
+  ca_buy_vss?: number;
+  /** ca_only | adjusted | override */
+  pricing_source?: string | null;
+  pricing_source_label?: string | null;
+  pricing_notes?: string[];
+  applied_multiplier?: number;
+  /** score = from CA×rules; absolute_vss = fixed buy override */
+  pricing_basis?: string | null;
+  config_scale?: number;
+  min_vss?: number;
+};
+
+export type ItemsPage = {
+  items: ItemSummary[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  parsedQuery?: {
+    query: string | null;
+    namespace: string | null;
+    tag: string | null;
+  };
+};
+
+export type HealthResponse = {
+  ok: boolean;
+  service?: string;
+  bridge?: {
+    url?: string;
+    reachable?: boolean;
+    error?: string;
+    iconsAvailable?: boolean;
+    capabilities?: Record<string, unknown>;
+  };
+};

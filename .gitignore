@@ -1,0 +1,9 @@
+.venv/
+out/
+__pycache__/
+*.pyc
+.DS_Store
+data/*.decoded.json
+data/new.shop.decoded.json
+*.egg-info/
+.pytest_cache/

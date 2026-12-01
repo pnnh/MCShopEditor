@@ -1,0 +1,187 @@
+# Complexity Analyzer score → VSS virtual gold units
+score_to_vss_scale = 1.0
+min_vss = 1.0
+sell_fee = 0.20
+sell_prefer_low = true
+
+# Ladder low → high (values in VSS units). Adjacent physical tiers use ×10.
+[[denominations]]
+id = "vss_gold"
+kind = "virtual"
+value = 1
+
+[[denominations]]
+id = "lightmanscurrency:coin_copper"
+kind = "item"
+value = 10
+
+[[denominations]]
+id = "lightmanscurrency:coin_iron"
+kind = "item"
+value = 100
+
+[[denominations]]
+id = "lightmanscurrency:coin_gold"
+kind = "item"
+value = 1000
+
+# Emerald coin shares value with vanilla emerald (ATM-compatible).
+[[denominations]]
+id = "lightmanscurrency:coin_emerald"
+kind = "item"
+value = 10000
+aliases = ["minecraft:emerald"]
+
+[[denominations]]
+id = "lightmanscurrency:coin_diamond"
+kind = "item"
+value = 100000
+
+[[denominations]]
+id = "lightmanscurrency:coin_netherite"
+kind = "item"
+value = 1000000
+
+# ---------------------------------------------------------------------------
+# Filters — tuned for large NeoForge packs (ATM10 8.x style)
+#
+# Matching (any rule hits → skip):
+#   exclude_exact_ids     full id equality
+#   exclude_mod_ids       namespace before ':' (drops whole mods)
+#   exclude_id_prefixes   startswith (also matches exact)
+#   exclude_id_suffixes   endswith
+#   exclude_id_contains   substring anywhere (broad; keep short list)
+#
+# Prefix/suffix alone is NOT enough for ATM-scale packs: creative/infinite
+# items are named differently per mod (creative_*, *_creative_*, infinite_*).
+# Prefer: require_ca_valid + contains/suffix patterns + a few exact ids.
+# Whole-mod excludes are for UI/library mods that should never be for sale.
+#
+# Tip: start with --namespace minecraft --limit 50, then widen. For full ATM
+# dumps, split into multiple .shop files by namespace (see README).
+# ---------------------------------------------------------------------------
+[filters]
+require_ca_valid = true
+
+# Drop entire mods that are not shop inventory (JEI/UI/libs/quests barriers).
+exclude_mod_ids = [
+  "jei",
+  "emi",
+  "roughlyenoughitems",
+  "jade",
+  "appleskin",
+  "ftbquests",
+  "ftbfiltersystem",
+  "itemfilters",
+  "kubejs",
+  "probejs",
+  "ponder",
+  "tipsmod",
+  "toastcontrol",
+  "controlling",
+  "searchables",
+  "journeymap",
+  "xaerominimap",
+  "xaeroworldmap",
+  "lightmanscurrency",   # currency items sold via 货币兑换 category, not as merchandise
+  "viscript_shop",
+  "viscript_lib",
+]
+
+# Vanilla / shared technical & unobtainable-as-survival prefixes
+exclude_id_prefixes = [
+  "minecraft:air",
+  "minecraft:barrier",
+  "minecraft:structure_",
+  "minecraft:command_block",
+  "minecraft:chain_command_block",
+  "minecraft:repeating_command_block",
+  "minecraft:debug_stick",
+  "minecraft:knowledge_book",
+  "minecraft:jigsaw",
+  "minecraft:light",
+  "minecraft:spawner",
+  "minecraft:trial_spawner",
+  "minecraft:vault",
+  "minecraft:player_head",
+  "minecraft:written_book",
+  "minecraft:writable_book",
+  "minecraft:filled_map",
+  "minecraft:firework_rocket",
+  "minecraft:firework_star",
+  "minecraft:enchanted_book",
+  # Common creative / infinite naming across tech mods
+  "mekanism:creative_",
+  "ae2:creative_",
+  "create:creative_",
+  "enderio:creative_",
+  "modern_industrialization:creative_",
+  "pneumaticcraft:creative_",
+  "functionalstorage:creative_",
+  "rftoolspower:dimensionalcell_creative",
+  "immersiveengineering:capacitor_creative",
+  "oritech:creative_",
+  "mininggadgets:upgrade_battery_creative",
+  "modularrouters:creative_",
+  "quarryplus:creative_",
+  "stevescarts:module_creative_",
+  "stevescarts:upgrade_creative_",
+  "mysticalagriculture:creative_",
+  "bigreactors:reinforced_reactorcreative",
+  "bigreactors:basic_turbinecreative",
+  "bigreactors:reinforced_turbinecreative",
+]
+
+# Pattern families that show up in almost every large pack
+exclude_id_suffixes = [
+  "_spawn_egg",
+  "_creative_bin",
+  "_creative_tank",
+  "_creative_energy_cube",
+  "_creative_storage_cell",
+  "_creative_vending_upgrade",
+  "_creative_upgrade",
+  "_creative_module",
+  "_creative_generator",
+  "_creative_motor",
+  "_creative_crate",
+  "_creative_fluid_tank",
+  "_creative_barrel",
+  "_creative_storage_unit",
+  "_creative_power",
+]
+
+# Broad substrings — catch odd spellings (…creativesteam…, infinite_* disks, etc.)
+# Keep this list small; over-broad contains can nuke legitimate items.
+exclude_id_contains = [
+  ":creative_",
+  "_creative_",
+  "creative_mode",
+  ":infinite_",
+  "_infinite_",
+  "unobtainable",
+  "debug_stick",
+  "multiblock_maker",
+]
+
+# Pack-specific exact drops (ATM10-style balance / unfinished / quest barriers).
+# Extend per your pack; these are commonly removed from JEI / economy.
+exclude_exact_ids = [
+  "twilightforest:uncrafting_table",
+  "naturesaura:multiblock_maker",
+  "modern_industrialization:replicator",
+  "extradisks:infinite_item_storage_disk",
+  "extradisks:infinite_item_storage_part",
+  "extradisks:infinite_item_storage_block",
+  "extradisks:infinite_fluid_storage_disk",
+  "extradisks:infinite_fluid_storage_part",
+  "extradisks:infinite_fluid_storage_block",
+  "extradisks:infinite_chemical_storage_disk",
+  "extradisks:infinite_chemical_storage_part",
+  "extradisks:infinite_chemical_storage_block",
+  "xycraft_machines:item_selector",
+  "xycraft_machines:fluid_selector",
+  "allthetweaks:greg_star",
+  "allthetweaks:greg_star_block",
+  "quarryplus:adv_quarry",
+]

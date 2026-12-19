@@ -1,0 +1,53 @@
+scripts/catalog.py
+  s_877491ca99e7c5::t_e95a48967bb0d5 81-143
+README.md
+  s_877491ca99e7c5::t_b0e28034c43768 164-165
+  s_877491ca99e7c5::t_09b6c3972a939a 32-37,49-71,78-81,93-114,117-118,123
+  s_877491ca99e7c5::t_eaa3a9cf9b631d 196-197
+  s_877491ca99e7c5::t_d78174390d8f7c 203
+api/main.py
+  s_877491ca99e7c5::t_8ac2babab50c42 169,174,185,187-190
+  s_877491ca99e7c5::t_94cfe075a6a15f 6
+  s_877491ca99e7c5::t_02107e0f3bfc14 20,23
+  s_877491ca99e7c5::t_b8b85463b48f66 19
+  s_877491ca99e7c5::t_9371727ecc17fa 48-52,54-70
+  s_877491ca99e7c5::t_4e56d23da3aef6 53
+scripts/test_catalog.py
+  s_877491ca99e7c5::t_27158da8f44d02 49-100
+  s_877491ca99e7c5::t_0abd8cd9ced114 7-13
+config/default_pricing.toml
+  h_d02c471fbc535d 3,5
+web/package-lock.json
+  s_a1ad894fe5451b::t_fcb3eb99f5eaea 3896-3908,4304-4306,4310
+AGENTS.md
+  s_877491ca99e7c5::t_b34ed1693b1c9d 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ddc845e579d6a0fbde08b87fa2647ad26ad87e2a",
+  "prompts": {},
+  "humans": {
+    "h_d02c471fbc535d": {
+      "author": "pnnh <linyangz@outlook.com>"
+    }
+  },
+  "sessions": {
+    "s_877491ca99e7c5": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4c3a8ca0-211f-46c8-b1ea-bce5bd179581",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    },
+    "s_a1ad894fe5451b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "badaedd6-66e3-4b30-a5de-e417ba57a4a6",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

@@ -4,5 +4,5 @@
 *.md text eol=lf
 *.txt text eol=lf
 
-# Binary ViScriptShop files via Git LFS (if LFS enabled on the remote)
-data/*.shop filter=lfs diff=lfs merge=lfs -text
+# ViScriptShop .shop files are gzip NBT binaries
+data/*.shop binary

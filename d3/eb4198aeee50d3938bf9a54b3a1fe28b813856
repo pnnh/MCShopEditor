@@ -1,0 +1,24 @@
+.gitattributes
+  s_877491ca99e7c5::t_07fc53c64dfe1b 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3eb4198aeee50d3938bf9a54b3a1fe28b813856",
+  "prompts": {},
+  "humans": {
+    "h_d02c471fbc535d": {
+      "author": "pnnh <linyangz@outlook.com>"
+    }
+  },
+  "sessions": {
+    "s_877491ca99e7c5": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4c3a8ca0-211f-46c8-b1ea-bce5bd179581",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

@@ -29,6 +29,12 @@ Python 包见 `requirements.txt`（`requests`、`nbtlib`、`fastapi`、`uvicorn`
 
 ## 准备
 
+先启动游戏，并让 MCFusionAgent 客户端进入世界；在 `mcfusionagent-client.toml` 中配置 `bridge.authToken`。桥接默认监听 `http://127.0.0.1:25610`，提供 `/health`、`/rpc` 等接口。Web UI **不会**直接访问这个端口。
+
+本仓库的 FastAPI（默认 `8765`）再去调用模组桥接。浏览器只请求 Next.js（`3000`）上的 `/api/*`，由前端代理到 FastAPI。
+
+### Linux / macOS
+
 ```bash
 # 1) 游戏：MCFusionAgent 客户端进世界；mcfusionagent-client.toml 配置 bridge.authToken
 export MCFUSION_TOKEN='你的令牌'
@@ -40,11 +46,38 @@ uv venv .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
+### Windows（PowerShell）
+
+Windows 上虚拟环境在 `.venv\Scripts\`，没有 `.venv/bin/python`。`uv venv` 默认也不装 `pip`，请继续用 `uv pip`。
+
+```powershell
+cd E:\path\to\MCShopEditor
+
+# 若 .venv 已存在，可跳过创建；需要重建时加 --clear
+uv venv .venv
+
+# 激活（成功后提示符前会出现 (.venv)）
+.\.venv\Scripts\Activate.ps1
+
+# 安装依赖：不要写 .venv/bin/python
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+# 已激活时也可以：uv pip install -r requirements.txt
+
+# PowerShell 用 $env: 设置环境变量，不要用 export
+$env:MCFUSION_TOKEN = '你的令牌'
+```
+
+若执行 `Activate.ps1` 被策略拦截，可以不激活，后续一律改用 `.venv\Scripts\python.exe`。
+
 Cursor 可在本仓库或 MCFusionAgent 根目录配置 MCP，指向 `http://127.0.0.1:25610/mcp`，Header：`Authorization: Bearer ${env:MCFUSION_TOKEN}`。
 
 ## Web UI（搜索 + 价格建议）
 
 给玩家提供 GUI：按 JEI 风格语法搜索物品，查看元数据与建议买/卖价、分类；**不会**自动生成 `.shop`。
+
+需要同时运行三部分：游戏内 MCFusionAgent 桥接（`25610`）、本仓库 FastAPI（`8765`）、前端 Next.js（`3000`）。
+
+### Linux / macOS
 
 ```bash
 # 终端 1：API（复用 scripts/，默认端口 8765）
@@ -57,13 +90,37 @@ npm install
 npm run dev
 ```
 
+### Windows（PowerShell）
+
+```powershell
+# 终端 1：API（复用 scripts/，默认端口 8765）
+cd E:\path\to\MCShopEditor
+.\.venv\Scripts\Activate.ps1
+$env:MCFUSION_TOKEN = '你的令牌'
+python -m uvicorn api.main:app --reload --host 127.0.0.1 --port 8765
+
+# 终端 2：前端（开发时代理 /api → 8765）
+cd E:\path\to\MCShopEditor\web
+npm install
+npm run dev
+```
+
+未激活虚拟环境时，终端 1 可改用：
+
+```powershell
+$env:MCFUSION_TOKEN = '你的令牌'
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --reload --host 127.0.0.1 --port 8765
+```
+
 浏览器打开 `http://localhost:3000`。搜索语法子集：普通关键词、`@modid`、`#tag` / `#ns:path`（AND）。
+
+页面右上角若显示「API 不可用」，通常是 FastAPI 没在 `8765` 监听，或前端把 `/api` 代理到了错误地址。`MCSHOP_API_PROXY` 应指向 FastAPI（`http://127.0.0.1:8765`），不要写成模组桥接端口 `25610`。
 
 物品图标：依赖 MCFusionAgent `bridge.icons.enabled`（list/get 返回 `iconUrl`）。本 API 将桥接地址改写为 `/api/icons/...` 并服务端 Bearer 拉 PNG，浏览器不接触令牌；图标不可用时回退占位图。
 
 定价：默认以 CA score 为主；`score_to_vss_scale`（默认 **10**，须 ≥1）统一把 score 换成买价。可选 `[pricing_rules]` 做覆盖/倍率。Web 详情在建议买价旁可选临时倍率（1/5/10/20/50/100 或自定义，上限 1000），本地 `localStorage` 记住；买/卖价与拆分会随倍率重算。
 
-可选：`web/.env.local` 中设置 `MCSHOP_API_PROXY=http://127.0.0.1:8765`（见 `.env.local.example`）。
+可选：`web/.env.local` 中设置 `MCSHOP_API_PROXY=http://127.0.0.1:8765`（见 `.env.local.example`）。默认已是这个地址，一般不必再配。
 
 ## 试运行 vs 全量
 
@@ -104,6 +161,8 @@ npm run dev
 .venv/bin/python scripts/export_shop.py --token "$MCFUSION_TOKEN" --limit 5 --dry-run
 ```
 
+Windows 上将上面命令里的 `.venv/bin/python` 换成 `.venv\Scripts\python.exe`，并把 `"$MCFUSION_TOKEN"` 换成 `$env:MCFUSION_TOKEN`。
+
 ## 货币与商店类型
 
 1. VSS 虚拟金币（目录商品的 `money`）
@@ -134,12 +193,14 @@ ATM 级全量不宜当作运营店：导出是原料；用 `--buy-only`、`--max
 .venv/bin/python scripts/test_icons.py
 ```
 
+Windows：把 `.venv/bin/python` 换成 `.venv\Scripts\python.exe`。
+
 ## 游戏内验收
 
 1. 在含 ViScriptShop 的客户端/服务端中，将 `out/mcfusion_export.shop` 放到 `ldlib2/assets/viscript_shop/shop/`（以 VSS 文档为准）
 2. `/viscript_shop reload` 后 `/viscript_shop open mcfusion_export`
 
-在 MCFusionAgent 开发环境可用 `./gradlew runClient`（可选 `-PnoVss` / `-PnoLc` 关闭 VSS/LC）。
+在 MCFusionAgent 开发环境可用 `./gradlew runClient`（Windows 为 `.\gradlew.bat runClient`；可选 `-PnoVss` / `-PnoLc` 关闭 VSS/LC）。
 
 ## 文档
 

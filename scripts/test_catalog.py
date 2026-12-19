@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import unittest
 
-from catalog import categorize, parse_jei_query
+from catalog import (
+    categorize,
+    collect_unique_item_summaries,
+    paginate_items,
+    parse_jei_query,
+    unique_items_by_id,
+)
 
 
 class ParseJeiQueryTests(unittest.TestCase):
@@ -38,6 +44,58 @@ class ParseJeiQueryTests(unittest.TestCase):
         self.assertEqual(q.namespace, "minecraft")
         self.assertEqual(q.tag, "minecraft:logs")
         self.assertEqual(q.query, "oak")
+
+
+class UniqueItemsTests(unittest.TestCase):
+    def test_keeps_first_variant_per_id(self) -> None:
+        items = [
+            {"id": "minecraft:tipped_arrow", "displayName": "Arrow of Splashing"},
+            {"id": "minecraft:tipped_arrow", "displayName": "Tipped Arrow"},
+            {"id": "minecraft:arrow", "displayName": "Arrow"},
+            {"id": "minecraft:potion", "displayName": "Potion of Water Breathing"},
+            {"id": "minecraft:potion", "displayName": "Potion of Water Breathing"},
+        ]
+        unique = unique_items_by_id(items)
+        self.assertEqual(
+            [it["id"] for it in unique],
+            ["minecraft:tipped_arrow", "minecraft:arrow", "minecraft:potion"],
+        )
+        self.assertEqual(unique[0]["displayName"], "Arrow of Splashing")
+
+    def test_paginate_after_dedupe(self) -> None:
+        items = [{"id": f"minecraft:item_{i}"} for i in range(5)]
+        page_items, total, total_pages = paginate_items(items, page=1, page_size=2)
+        self.assertEqual([it["id"] for it in page_items], ["minecraft:item_2", "minecraft:item_3"])
+        self.assertEqual(total, 5)
+        self.assertEqual(total_pages, 3)
+
+    def test_collect_unique_walks_bridge_pages(self) -> None:
+        pages = {
+            0: {
+                "items": [
+                    {"id": "minecraft:tipped_arrow", "displayName": "Arrow of Splashing"},
+                    {"id": "minecraft:tipped_arrow", "displayName": "Tipped Arrow"},
+                ],
+                "totalPages": 2,
+            },
+            1: {
+                "items": [
+                    {"id": "minecraft:arrow", "displayName": "Arrow"},
+                    {"id": "minecraft:tipped_arrow", "displayName": "Arrow of Poison"},
+                ],
+                "totalPages": 2,
+            },
+        }
+
+        class FakeClient:
+            def list_items(self, **kwargs):
+                return pages[kwargs["page"]]
+
+        unique = collect_unique_item_summaries(FakeClient(), query="arrow")
+        self.assertEqual(
+            [it["id"] for it in unique],
+            ["minecraft:tipped_arrow", "minecraft:arrow"],
+        )
 
 
 class CategorizeTests(unittest.TestCase):

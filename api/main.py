@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +16,11 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 from catalog import (  # noqa: E402
+    JeiQuery,
+    collect_unique_item_summaries,
     enrich_item,
     load_pricing_config,
+    paginate_items,
     parse_jei_query,
 )
 from fusion_client import (  # noqa: E402
@@ -41,6 +45,29 @@ app.add_middleware(
 )
 
 _pricing = None
+_LIST_CACHE_TTL_SEC = 20.0
+_LIST_CACHE_MAX = 32
+_list_cache: dict[tuple[str | None, str | None, str | None], tuple[float, list[dict[str, Any]]]] = {}
+
+
+def _unique_list_for_query(client: FusionClient, parsed: JeiQuery) -> list[dict[str, Any]]:
+    """Cache unique JEI matches briefly so paging does not rescan every request."""
+    key = (parsed.query, parsed.namespace, parsed.tag)
+    now = time.monotonic()
+    hit = _list_cache.get(key)
+    if hit and now - hit[0] < _LIST_CACHE_TTL_SEC:
+        return hit[1]
+    items = collect_unique_item_summaries(
+        client,
+        query=parsed.query,
+        namespace=parsed.namespace,
+        tag=parsed.tag,
+    )
+    _list_cache[key] = (now, items)
+    if len(_list_cache) > _LIST_CACHE_MAX:
+        oldest = min(_list_cache, key=lambda k: _list_cache[k][0])
+        del _list_cache[oldest]
+    return items
 
 
 def get_pricing():
@@ -139,18 +166,12 @@ def list_items(
     parsed = parse_jei_query(q)
     client = get_client()
     try:
-        result = client.list_items(
-            query=parsed.query,
-            namespace=parsed.namespace,
-            tag=parsed.tag,
-            page=page,
-            page_size=page_size,
-        )
+        unique_items = _unique_list_for_query(client, parsed)
     except (FusionConnectionError, FusionRpcError, FusionError) as e:
         raise_bridge(e)
         raise  # pragma: no cover
 
-    items = result.get("items") or []
+    page_items, total, total_pages = paginate_items(unique_items, page, page_size)
     return {
         "items": [
             with_public_icon(
@@ -161,12 +182,12 @@ def list_items(
                     "iconUrl": it.get("iconUrl"),
                 }
             )
-            for it in items
+            for it in page_items
         ],
-        "page": int(result.get("page") or page),
-        "pageSize": int(result.get("pageSize") or page_size),
-        "total": int(result.get("total") or 0),
-        "totalPages": int(result.get("totalPages") or 0),
+        "page": page,
+        "pageSize": page_size,
+        "total": total,
+        "totalPages": total_pages,
         "parsedQuery": {
             "query": parsed.query,
             "namespace": parsed.namespace,

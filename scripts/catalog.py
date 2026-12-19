@@ -78,6 +78,69 @@ def load_pricing_config(path: Path | None = None) -> PricingConfig:
     )
 
 
+BRIDGE_LIST_PAGE_SIZE = 256
+
+
+def unique_items_by_id(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the first JEI stack for each registry id.
+
+    JEI ``getAllItemStacks()`` includes NBT/component subtypes (potions, tipped
+    arrows, enchanted books, …) that share one item id. The shop editor keys
+    items by registry id, so list APIs must collapse those variants.
+    """
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for item in items:
+        item_id = item.get("id")
+        if not item_id or item_id in seen:
+            continue
+        seen.add(str(item_id))
+        out.append(item)
+    return out
+
+
+def paginate_items(
+    items: list[dict[str, Any]],
+    page: int,
+    page_size: int,
+) -> tuple[list[dict[str, Any]], int, int]:
+    """Slice a full item list. Returns (page_items, total, total_pages)."""
+    size = max(1, int(page_size))
+    p = max(0, int(page))
+    total = len(items)
+    total_pages = 0 if total == 0 else (total + size - 1) // size
+    start = min(p * size, total)
+    end = min(start + size, total)
+    return items[start:end], total, total_pages
+
+
+def collect_unique_item_summaries(
+    client: Any,
+    *,
+    query: str | None = None,
+    namespace: str | None = None,
+    tag: str | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch every matching bridge page and collapse duplicate registry ids."""
+    collected: list[dict[str, Any]] = []
+    page = 0
+    while True:
+        result = client.list_items(
+            query=query,
+            namespace=namespace,
+            tag=tag,
+            page=page,
+            page_size=BRIDGE_LIST_PAGE_SIZE,
+        )
+        batch = result.get("items") or []
+        collected.extend(batch)
+        total_pages = int(result.get("totalPages") or 0)
+        page += 1
+        if not batch or page >= total_pages:
+            break
+    return unique_items_by_id(collected)
+
+
 def parse_jei_query(raw: str | None) -> JeiQuery:
     """Parse a JEI-like search string into bridge list params.
 

@@ -1,0 +1,87 @@
+web/src/lib/types.ts
+  s_877491ca99e7c5::t_16e47347c39abc 69-97,101-102
+web/src/app/page.tsx
+  s_877491ca99e7c5::t_e5fa4d20a09b24 8-14
+  s_877491ca99e7c5::t_4ff91a2ce5773f 21
+  s_877491ca99e7c5::t_dddd9559d5f9ab 55-61
+  s_877491ca99e7c5::t_4c55f6f7e49036 259-261,263-265
+  s_877491ca99e7c5::t_e6e6a43b5e5c34 204-225
+  s_877491ca99e7c5::t_31c244b69c520b 44-46
+  s_877491ca99e7c5::t_f514c88abb7ce1 120-151,157,162,165
+  s_877491ca99e7c5::t_85e6ad56588802 202
+  s_a1ad894fe5451b::t_211daf7ccf00b5 203
+web/src/components/SearchToolbar.tsx
+  s_877491ca99e7c5::t_e77a44f7859829 11-13,22-24,56-74
+scripts/catalog_cache.py
+  s_877491ca99e7c5::t_4f03a4a1538236 458-461,464-473
+  s_877491ca99e7c5::t_fab5d258c3c69a 563-574,579,581-603,605-607
+  s_877491ca99e7c5::t_fa27599afc9e95 484-537
+  s_877491ca99e7c5::t_4655a61d8db889 719,755-756,762,764,772,781-782
+  s_877491ca99e7c5::t_c74d19bb5eb4ab 734-748
+  s_877491ca99e7c5::t_d2729839d3ed3f 848-858
+  s_877491ca99e7c5::t_856cdfe4f2dd8a 10,12
+  s_877491ca99e7c5::t_9349f2893d87d0 752-753,757-761,767,775-780
+  s_877491ca99e7c5::t_6542792d7d22c5 1-9,11,13-457,462-463,474-483,538-562,575-578,580,604,608-718,720-733,749-751,754,763,765-766,768-771,773-774,783-831,878-920,922-954
+  s_877491ca99e7c5::t_8c62f794b55b81 832-847,859-877
+  s_877491ca99e7c5::t_e16865e3a7e65b 921
+README.md
+  s_877491ca99e7c5::t_2f02b083337f44 10
+  s_877491ca99e7c5::t_7b1126a0da69b6 132
+  s_877491ca99e7c5::t_3d1ed53d60052e 214
+  s_877491ca99e7c5::t_a3f22732b2eb24 120-131,133-139
+  s_877491ca99e7c5::t_b34dbcbb7c0870 79
+web/src/lib/api.ts
+  s_877491ca99e7c5::t_8874de57cd07c5 55-73
+  s_877491ca99e7c5::t_fc9a8c89b369da 2-7
+scripts/catalog.py
+  s_877491ca99e7c5::t_51cb327697f6b6 226-249
+web/src/app/page.module.css
+  s_877491ca99e7c5::t_d060fd97cdd675 13-20
+scripts/test_catalog_cache.py
+  s_877491ca99e7c5::t_2b2610c2f71ac6 157-161
+  s_877491ca99e7c5::t_7d4a9040acd0af 12,14
+  s_877491ca99e7c5::t_a98487f6f5d7b2 16
+  s_877491ca99e7c5::t_b056e7b67196a4 1-11,13,15,17-156,162-164
+web/src/components/SearchToolbar.module.css
+  s_877491ca99e7c5::t_8eee409f411cea 87,91-117,125
+  s_877491ca99e7c5::t_81487418f8d76d 154
+api/main.py
+  s_877491ca99e7c5::t_e718e7cc7f3507 243,245-252,258
+  s_877491ca99e7c5::t_322ef4e8819364 1,5-6,24,29-36,62,93,95-96,130-133,141,149-155,160-161,166,173,181,183,187-242,244,253-257,259-263,290-307,332,343,349-358,389-408,423-425
+  s_877491ca99e7c5::t_462e9db2151b5c 92,94,97-99
+  s_877491ca99e7c5::t_289d4bc24a9b37 142-148
+  s_a1ad894fe5451b::t_a7e9e65148f303 100-101
+.gitignore
+  s_877491ca99e7c5::t_d75aa82c6a54f4 8
+scripts/cache_catalog.py
+  s_877491ca99e7c5::t_7dd5adc2a1a730 1-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d3e0cab1ba7282e8a073783f0f0692782600dba9",
+  "prompts": {},
+  "humans": {
+    "h_d02c471fbc535d": {
+      "author": "pnnh <linyangz@outlook.com>"
+    }
+  },
+  "sessions": {
+    "s_877491ca99e7c5": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4c3a8ca0-211f-46c8-b1ea-bce5bd179581",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    },
+    "s_a1ad894fe5451b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "badaedd6-66e3-4b30-a5de-e417ba57a4a6",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+scripts/fusion_client.py
+  s_cbfecb44071fb5::t_982b1d59b8cbc6 146-148
+scripts/export_shop.py
+  s_cbfecb44071fb5::t_927ff5148d8ec4 316-328
+web/src/components/ItemDetail.tsx
+  s_cbfecb44071fb5::t_7675bb4d5d08ab 110-121
+web/src/app/page.tsx
+  s_cbfecb44071fb5::t_9bcc3bc1364a41 107-118
+  s_cbfecb44071fb5::t_3b46c5d909f1be 132-133
+DESIGN.md
+  s_cbfecb44071fb5::t_5b8606ba4bde9c 19
+api/main.py
+  s_cbfecb44071fb5::t_61be4c174af6fa 134-146
+scripts/catalog.py
+  s_cbfecb44071fb5::t_babfae022b19ba 290
+  s_cbfecb44071fb5::t_1683d77934ca04 251
+  s_cbfecb44071fb5::t_0d86f9f3b8166c 312-327
+web/src/lib/types.ts
+  s_cbfecb44071fb5::t_d993191a337a60 78-84
+  s_cbfecb44071fb5::t_3312bae64e4695 29-33
+config/default_pricing.toml
+  s_877491ca99e7c5::t_32be988f93338e 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea82277fa39f98652815a41eb28cd7d0e4624e81",
+  "prompts": {},
+  "humans": {
+    "h_d02c471fbc535d": {
+      "author": "pnnh <linyangz@outlook.com>"
+    }
+  },
+  "sessions": {
+    "s_877491ca99e7c5": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4c3a8ca0-211f-46c8-b1ea-bce5bd179581",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    },
+    "s_cbfecb44071fb5": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "06eab672-8189-4487-a2f7-697a8b496c9d",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

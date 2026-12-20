@@ -107,6 +107,18 @@ export function ItemDetailPanel({
             {detail.cost_error ? (
               <Row label="定价状态" value={detail.cost_error} />
             ) : null}
+            {detail.geo_complete === false ? (
+              <Row
+                label="GEO 扫描"
+                value={`未完成${
+                  detail.geo_phase ? ` · ${detail.geo_phase}` : ""
+                }${
+                  detail.geo_progress != null ? ` · ${detail.geo_progress}%` : ""
+                }；当前分数可能尚未纳入世界采样`}
+              />
+            ) : detail.geo_complete === true ? (
+              <Row label="GEO 扫描" value="已完成" />
+            ) : null}
             <Row
               label="定价来源"
               value={

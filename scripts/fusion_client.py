@@ -143,6 +143,9 @@ class FusionClient:
     def get_item(self, item_id: str) -> dict[str, Any]:
         return self.rpc("fusion.items.get", {"item": item_id})
 
+    def cost_status(self) -> dict[str, Any]:
+        return self.rpc("fusion.cost.status")
+
     def get_cost(self, item_id: str) -> dict[str, Any]:
         return self.rpc("fusion.cost.get", {"item": item_id})
 

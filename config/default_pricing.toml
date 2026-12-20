@@ -1,6 +1,6 @@
 # Complexity Analyzer score → VSS virtual gold units
 # Unified scale: buy_vss ≈ floor(effective_score × scale). Must be >= 1 (default 10).
-score_to_vss_scale = 100.0
+score_to_vss_scale = 50.0
 min_vss = 1.0
 sell_fee = 0.50
 sell_prefer_low = true

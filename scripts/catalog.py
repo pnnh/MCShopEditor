@@ -248,6 +248,7 @@ def enrich_item(
         row["valid"] = cost.get("valid") if cost else None
         row["cost_error"] = (cost or {}).get("error") or "COST_REJECTED"
         row["ready"] = (cost or {}).get("ready")
+        _attach_geo(row, cost)
         row["pricing_source"] = None
         row["pricing_source_label"] = None
         row["pricing_notes"] = []
@@ -286,6 +287,7 @@ def enrich_item(
     row["tier"] = cost.get("tier")
     row["valid"] = cost.get("valid")
     row["ready"] = cost.get("ready")
+    _attach_geo(row, cost)
     row.update(priced)
     row["score"] = cost.get("score")
     row["effective_score"] = applied.effective_score
@@ -307,3 +309,19 @@ def enrich_item(
     row["config_scale"] = cfg.scale
     row["min_vss"] = cfg.min_vss
     return row
+
+
+def _attach_geo(row: dict[str, Any], cost: dict[str, Any] | None) -> None:
+    geo = (cost or {}).get("geo") if isinstance(cost, dict) else None
+    if not isinstance(geo, dict):
+        row["geo_complete"] = None
+        row["geo_scanned"] = None
+        row["geo_scanning"] = None
+        row["geo_phase"] = None
+        row["geo_progress"] = None
+        return
+    row["geo_complete"] = geo.get("complete")
+    row["geo_scanned"] = geo.get("scanned")
+    row["geo_scanning"] = geo.get("scanning")
+    row["geo_phase"] = geo.get("phase")
+    row["geo_progress"] = geo.get("progressPercent")

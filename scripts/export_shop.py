@@ -313,6 +313,19 @@ def main() -> int:
         return 2
 
     LOG.info("capabilities.tools: %s", json.dumps(caps.get("tools"), ensure_ascii=False))
+    try:
+        cost_status = client.cost_status()
+        geo = cost_status.get("geo") if isinstance(cost_status, dict) else None
+        LOG.info("cost.status: %s", json.dumps(cost_status, ensure_ascii=False))
+        if isinstance(geo, dict) and geo.get("complete") is not True:
+            LOG.warning(
+                "GEO 扫描尚未完成（phase=%s scanning=%s progress=%s）；当前 CA 分数可能尚未纳入世界采样",
+                geo.get("phase"),
+                geo.get("scanning"),
+                geo.get("progressPercent"),
+            )
+    except FusionError as e:
+        LOG.warning("无法读取 fusion.cost.status：%s", e)
     LOG.info(
         "start limit=%s query=%r namespace=%r",
         args.limit or "none",

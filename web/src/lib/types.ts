@@ -26,6 +26,11 @@ export type ItemDetail = {
   valid?: boolean | null;
   ready?: boolean | null;
   cost_error?: string;
+  geo_complete?: boolean | null;
+  geo_scanned?: boolean | null;
+  geo_scanning?: boolean | null;
+  geo_phase?: string | null;
+  geo_progress?: number | null;
   buy_vss?: number;
   sell_vss?: number;
   buy_tiers?: TierPay[];
@@ -70,5 +75,12 @@ export type HealthResponse = {
     error?: string;
     iconsAvailable?: boolean;
     capabilities?: Record<string, unknown>;
+    cost?: {
+      ready?: boolean | null;
+      geoComplete?: boolean | null;
+      geoScanning?: boolean | null;
+      geoPhase?: string | null;
+      geoProgress?: number | null;
+    };
   };
 };

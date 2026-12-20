@@ -131,6 +131,19 @@ def health() -> dict[str, Any]:
         out["bridge"]["iconsAvailable"] = bool(
             isinstance(icons, dict) and icons.get("available")
         )
+        try:
+            cost_status = client.cost_status()
+        except FusionError:
+            cost_status = None
+        if isinstance(cost_status, dict):
+            geo = cost_status.get("geo") if isinstance(cost_status.get("geo"), dict) else {}
+            out["bridge"]["cost"] = {
+                "ready": cost_status.get("ready"),
+                "geoComplete": geo.get("complete"),
+                "geoScanning": geo.get("scanning"),
+                "geoPhase": geo.get("phase"),
+                "geoProgress": geo.get("progressPercent"),
+            }
     except FusionError as e:
         out["bridge"] = {"reachable": False, "error": str(e), "iconsAvailable": False}
     except Exception as e:

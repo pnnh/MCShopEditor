@@ -16,7 +16,7 @@
 流程：CA score → 规则得到 `effective_score`（或绝对 `buy_vss`）→ `× scale` → VSS 整数 → **高面值优先** 至多 2 档，余数抹零。  
 卖价：`floor(buy_vss × (1−fee))`，默认可偏好低面值拆分。  
 Web 可用临时倍率预览（localStorage），导出仍用配置文件中的 `score_to_vss_scale`。  
-标注 `pricing_source`：`ca_only` / `adjusted` / `override`。不默认依赖 GeoScan。
+标注 `pricing_source`：`ca_only` / `adjusted` / `override`。不默认因 GeoScan 未完成而拒绝出价；读取 `fusion.cost.status` / `cost.get` 的 `geo.complete`，未完成时提示分数可能尚未纳入世界采样。
 
 落店时按**分类商店类型**分流（ViScriptShop 1.2.5）：
 

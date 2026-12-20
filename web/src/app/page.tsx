@@ -104,7 +104,18 @@ export default function Home() {
       const ok = Boolean(h.bridge?.reachable);
       setBridgeOk(ok);
       if (ok) {
-        setBridgeLabel("桥接已连接");
+        const geoComplete = h.bridge?.cost?.geoComplete;
+        if (geoComplete === false) {
+          const phase = h.bridge?.cost?.geoPhase;
+          const progress = h.bridge?.cost?.geoProgress;
+          setBridgeLabel(
+            `桥接已连接 · GEO 未完成${phase ? ` ${phase}` : ""}${
+              progress != null ? ` ${progress}%` : ""
+            }`,
+          );
+        } else {
+          setBridgeLabel("桥接已连接");
+        }
       } else {
         setBridgeLabel(`桥接断开`);
         console.warn("bridge:", h.bridge?.error);
@@ -118,6 +129,8 @@ export default function Home() {
 
   useEffect(() => {
     void refreshHealth();
+    const id = window.setInterval(() => void refreshHealth(), 5000);
+    return () => window.clearInterval(id);
   }, [refreshHealth]);
 
   useEffect(() => {

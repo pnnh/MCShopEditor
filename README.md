@@ -13,7 +13,7 @@
 - 目录分类使用 **通用货币**（`shopType.currency`，仅 `money`）
 - 追加「货币兑换」分类（`item_for_item`，LC 币阶梯 + 绿宝石互通）
 - ATM 向排除规则、进度日志、连接失败友好提示
-- **Web UI**（`web/` + FastAPI）：JEI 风格搜索、价格/分类建议（不写 `.shop`）
+- **Web UI**（`web/` + FastAPI）：JEI 风格搜索、价格/分类建议，以及本地 `.shop` 商店编辑
 
 ## 依赖
 
@@ -72,9 +72,9 @@ $env:MCFUSION_TOKEN = '你的令牌'
 
 Cursor 可在本仓库或 MCFusionAgent 根目录配置 MCP，指向 `http://127.0.0.1:25610/mcp`，Header：`Authorization: Bearer ${env:MCFUSION_TOKEN}`。
 
-## Web UI（搜索 + 价格建议）
+## Web UI（搜索 + 商店编辑）
 
-给玩家提供 GUI：按 JEI 风格语法搜索物品，查看元数据与建议买/卖价、分类；**不会**自动生成 `.shop`。
+顶部导航分为「物品搜索」和「商店列表」。物品搜索按 JEI 风格语法查看元数据与建议买/卖价、分类。商店列表管理 `data/shops/` 中的 `.shop` 文件，可新建、上传、打开、保存、下载和删除。编辑页支持通用货币与以物换物分类；促销、阶段、指令等高级字段会原样保留。
 
 首次使用或点击「更新缓存」时，需要游戏内 MCFusionAgent 桥接（`25610`）在线，并且 CA 已就绪、GEO 已完成。完成本地缓存后，日常搜索可以只开 FastAPI（`8765`）和 Next.js（`3000`），不必一直开着游戏。
 
@@ -137,6 +137,10 @@ $env:MCFUSION_TOKEN = '你的令牌'
 ```
 
 Web 页右上角提供「初次缓存 / 更新缓存」。写入过程在 `data/cache/staging/`，校验通过后才会替换 `data/cache/current/`。该目录已加入 `.gitignore`。
+
+### 商店文件库
+
+Web「商店列表」只读写 `data/shops/*.shop`。新建商店会生成一个空的通用货币分类。保存为显式操作；下载得到 gzip NBT `.shop`，可再拷到游戏的 `ldlib2/assets/viscript_shop/shop/`。该目录已加入 `.gitignore`。
 
 定价：默认以 CA score 为主；`score_to_vss_scale`（默认 **10**，须 ≥1）统一把 score 换成买价。可选 `[pricing_rules]` 做覆盖/倍率。Web 详情在建议买价旁可选临时倍率（1/5/10/20/50/100 或自定义，上限 1000），本地 `localStorage` 记住；买/卖价与拆分会随倍率重算。
 
@@ -212,6 +216,7 @@ ATM 级全量不宜当作运营店：导出是原料；用 `--buy-only`、`--max
 .venv/bin/python scripts/test_catalog.py
 .venv/bin/python scripts/test_icons.py
 .venv/bin/python scripts/test_catalog_cache.py
+.venv/bin/python scripts/test_shop_codec.py
 ```
 
 Windows：把 `.venv/bin/python` 换成 `.venv\Scripts\python.exe`。

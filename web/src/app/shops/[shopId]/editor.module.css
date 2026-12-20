@@ -1,0 +1,244 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.7rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.topLeft,
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.top a {
+  color: #b6e3c0;
+  font-size: 0.82rem;
+}
+
+.nameInput {
+  min-width: 12rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--fg);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.topRight button,
+.paneHead button,
+.stackHead button,
+.suggest button,
+.miniActions button,
+.modalCard button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--chip);
+  color: var(--fg);
+  cursor: pointer;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.75rem;
+}
+
+.dirty {
+  color: #e8d39a;
+  font-size: 0.78rem;
+}
+
+.badge {
+  color: #b6e3c0;
+  font-size: 0.75rem;
+}
+
+.error {
+  margin: 0.5rem 1rem 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  background: #3a1f1f;
+  color: #f0b4b4;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 220px 1fr 320px;
+}
+
+.cats,
+.merchants,
+.detail {
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+}
+
+.cats,
+.merchants {
+  border-right: 1px solid var(--border);
+}
+
+.paneHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.cats ul,
+.merchantList,
+.modalCard ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catBtn,
+.merchantBtn,
+.modalCard li button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.merchantBtn,
+.modalCard li button {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.merchantBtn span,
+.modalCard li span {
+  display: flex;
+  flex-direction: column;
+}
+
+.merchantBtn em,
+.modalCard li em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.active {
+  background: var(--row-active);
+}
+
+.miniActions {
+  display: flex;
+  gap: 0.3rem;
+  padding: 0 0.75rem 0.45rem;
+}
+
+.catForm,
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem;
+}
+
+.catForm {
+  border-bottom: 1px solid var(--border);
+}
+
+.catForm label,
+.form label,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.catForm input,
+.catForm select,
+.form input,
+.form select,
+.modalCard input {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--fg);
+}
+
+.stackHead,
+.stackRow,
+.suggest {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.stackRow input[type="number"] {
+  width: 4.5rem;
+}
+
+.muted {
+  padding: 1rem;
+  color: var(--muted);
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.modalCard {
+  width: min(520px, 92vw);
+  max-height: 80vh;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding-bottom: 0.5rem;
+}
+
+.modalCard input {
+  margin: 0.6rem 0.75rem;
+  width: calc(100% - 1.5rem);
+}
+
+@media (max-width: 980px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}

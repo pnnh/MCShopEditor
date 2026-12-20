@@ -6,6 +6,7 @@ __pycache__/
 data/*.decoded.json
 data/new.shop.decoded.json
 data/cache/
+data/shops/
 *.egg-info/
 .pytest_cache/
 web/node_modules/

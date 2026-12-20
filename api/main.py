@@ -1,4 +1,4 @@
-"""FastAPI service wrapping scripts/catalog + MCFusionAgent bridge / local cache."""
+"""FastAPI service wrapping scripts/catalog + MCFusionAgent bridge / local cache / .shop library."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -41,6 +42,18 @@ from fusion_client import (  # noqa: E402
     FusionRpcError,
 )
 from icons import public_icon_url, validate_icon_rel  # noqa: E402
+from shop_codec import ShopCodecError  # noqa: E402
+from shop_library import (  # noqa: E402
+    ShopLibraryError,
+    create_shop,
+    delete_shop,
+    import_shop_bytes,
+    list_shops,
+    load_shop,
+    save_shop,
+    shop_file_bytes,
+    shops_dir,
+)
 
 app = FastAPI(title="MCShopEditor API", version="0.1.0")
 
@@ -423,3 +436,86 @@ def get_item_detail(item_id: str) -> dict[str, Any]:
     out = with_public_icon(row)
     out["source"] = "live"
     return out
+
+
+def _raise_shop_error(exc: Exception) -> None:
+    if isinstance(exc, FileNotFoundError):
+        raise HTTPException(status_code=404, detail="商店不存在") from exc
+    if isinstance(exc, (ShopLibraryError, ShopCodecError)):
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    raise exc
+
+
+@app.get("/api/shops")
+def shops_list() -> dict[str, Any]:
+    shops_dir()
+    return {"dir": str(shops_dir()), "shops": list_shops()}
+
+
+@app.post("/api/shops")
+def shops_create(payload: dict[str, Any]) -> dict[str, Any]:
+    shop_id = str(payload.get("id") or payload.get("filename") or "").strip()
+    name = str(payload.get("name") or "").strip() or None
+    if not shop_id:
+        raise HTTPException(status_code=400, detail="请提供商店文件名")
+    try:
+        return create_shop(shop_id=shop_id, name=name)
+    except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
+        _raise_shop_error(e)
+        raise  # pragma: no cover
+
+
+@app.post("/api/shops/upload")
+async def shops_upload(
+    request: Request,
+    filename: str = Query(..., description="上传后的商店文件名"),
+    overwrite: bool = Query(False),
+) -> dict[str, Any]:
+    data = await request.body()
+    try:
+        return import_shop_bytes(data, shop_id=filename, overwrite=overwrite)
+    except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
+        _raise_shop_error(e)
+        raise  # pragma: no cover
+
+
+@app.get("/api/shops/{shop_id}")
+def shops_get(shop_id: str) -> dict[str, Any]:
+    try:
+        return load_shop(shop_id)
+    except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
+        _raise_shop_error(e)
+        raise  # pragma: no cover
+
+
+@app.put("/api/shops/{shop_id}")
+def shops_save(shop_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        return save_shop(shop_id, payload)
+    except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
+        _raise_shop_error(e)
+        raise  # pragma: no cover
+
+
+@app.get("/api/shops/{shop_id}/download")
+def shops_download(shop_id: str) -> FileResponse:
+    try:
+        path, _data = shop_file_bytes(shop_id)
+    except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
+        _raise_shop_error(e)
+        raise  # pragma: no cover
+    return FileResponse(
+        path,
+        media_type="application/octet-stream",
+        filename=path.name,
+    )
+
+
+@app.delete("/api/shops/{shop_id}")
+def shops_delete(shop_id: str) -> dict[str, Any]:
+    try:
+        delete_shop(shop_id)
+    except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
+        _raise_shop_error(e)
+        raise  # pragma: no cover
+    return {"deleted": True, "id": shop_id}

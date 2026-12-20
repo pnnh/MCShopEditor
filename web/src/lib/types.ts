@@ -95,6 +95,55 @@ export type CacheOverview = {
   readable?: boolean;
 };
 
+export type ShopItemStack = {
+  id: string;
+  count: number;
+};
+
+export type ShopMerchant = {
+  id: string;
+  tradeType: "buy" | "sell" | string;
+  money: number;
+  stock: number;
+  itemResult: ShopItemStack;
+  itemA?: ShopItemStack | null;
+  itemB?: ShopItemStack | null;
+  hasAdvanced?: boolean;
+};
+
+export type ShopCategory = {
+  id: string;
+  name: string;
+  shopType: "currency" | "item_for_item" | string;
+  iconItem: ShopItemStack;
+  merchants: ShopMerchant[];
+  hasAdvanced?: boolean;
+};
+
+export type ShopDocument = {
+  id?: string;
+  filename?: string;
+  name: string;
+  version_num?: number;
+  isQuickOpening: boolean;
+  categoryInfos: ShopCategory[];
+  hasAdvanced?: boolean;
+  updatedAt?: string;
+};
+
+export type ShopSummary = {
+  id: string;
+  filename: string;
+  name?: string;
+  size?: number;
+  updatedAt?: string;
+  categoryCount?: number;
+  merchantCount?: number;
+  hasAdvanced?: boolean;
+  ok?: boolean;
+  error?: string;
+};
+
 export type HealthResponse = {
   ok: boolean;
   service?: string;

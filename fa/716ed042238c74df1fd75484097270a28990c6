@@ -1,0 +1,140 @@
+scripts/test_shop_nbt.py
+  s_877491ca99e7c5::t_a910efc41ee1ec 60-61
+web/src/lib/itemLookup.ts
+  s_877491ca99e7c5::t_5ca37264fe02f3 1-59
+web/src/app/page.tsx
+  s_877491ca99e7c5::t_97a196a8ec01c6 4,18
+  s_877491ca99e7c5::t_914d15e572565d 262-285
+  s_877491ca99e7c5::t_025e84e565445a 315
+  s_877491ca99e7c5::t_5ae597a2201725 326-328,333-342
+  s_877491ca99e7c5::t_3798a0962363bd 61-62
+  s_877491ca99e7c5::t_81c81036205278 301
+  s_877491ca99e7c5::t_50a1817a84e563 24-30
+web/src/lib/types.ts
+  s_877491ca99e7c5::t_1202b63ae1f300 121
+  s_877491ca99e7c5::t_a43e2d6e26be36 135-139
+web/src/lib/api.ts
+  s_877491ca99e7c5::t_f9f93b82eb99a9 60-65
+  s_877491ca99e7c5::t_bf5b7ada05aa9f 160-178
+  s_877491ca99e7c5::t_85c5eeaecca7f1 3
+  s_877491ca99e7c5::t_42b977d2301e8b 8
+scripts/test_shop_codec.py
+  s_877491ca99e7c5::t_743db2591dca94 167-195,227-238
+  s_877491ca99e7c5::t_af1bcca39e1c9e 196-226
+  s_877491ca99e7c5::t_aab7751a459163 21
+scripts/shop_library.py
+  s_877491ca99e7c5::t_dab093c34956de 11,27
+  s_877491ca99e7c5::t_2d6385f5ac0e0e 201-250,253-284
+  s_877491ca99e7c5::t_503b057989cc80 6,23
+  s_877491ca99e7c5::t_407ae80bc4e442 251-252
+  s_877491ca99e7c5::t_96ecc34a7564bd 13-15,24
+  s_877491ca99e7c5::t_11ec829f4f2b22 120-153,158
+web/src/components/ItemList.tsx
+  s_877491ca99e7c5::t_68876432c710c8 17
+  s_877491ca99e7c5::t_1600c4b31be6d1 48,51,65-73
+  s_877491ca99e7c5::t_c282ec69ecdda9 30
+README.md
+  s_877491ca99e7c5::t_5cb2ab60607f35 145-146
+  s_877491ca99e7c5::t_8c6ec9aba67b54 77
+web/src/lib/pricing.ts
+  s_877491ca99e7c5::t_3234667e45cd7a 148-180
+web/src/app/shops/[shopId]/page.tsx
+  s_877491ca99e7c5::t_5a4a53a13377d7 650,657
+  s_877491ca99e7c5::t_9e9822867f32c9 669
+  s_877491ca99e7c5::t_2d9142305401d6 674
+  s_877491ca99e7c5::t_843da4ca4aca4a 716-720
+  s_877491ca99e7c5::t_7a5000858902e5 732,739
+  s_877491ca99e7c5::t_2e5e8112607201 700,706
+  s_877491ca99e7c5::t_13784e28eb9d5b 765-775,781
+  s_877491ca99e7c5::t_b81087238e2d4e 123
+  s_877491ca99e7c5::t_e9a5abcb07d1b5 42-88
+  s_877491ca99e7c5::t_fa3fd9f90f4fd4 285-325
+  s_877491ca99e7c5::t_b3a8b4c9b5c483 124-125
+  s_877491ca99e7c5::t_10c42b0d69a5cc 7,9,19,21
+  s_877491ca99e7c5::t_3853ae3ee19135 152-158
+  s_877491ca99e7c5::t_96a5f513d2702c 26
+  s_877491ca99e7c5::t_6b5700dd21c276 12,18,20,22-25
+  s_877491ca99e7c5::t_055b0a7fca26da 159-168
+  s_877491ca99e7c5::t_7324cfa5958189 182-183
+  s_877491ca99e7c5::t_700eb994ab0c9a 196-203
+  s_877491ca99e7c5::t_4e08c12faf29dd 474-478,480-485,487-497,499
+  s_877491ca99e7c5::t_7af748a9e2e9f6 390-392,397-404,407-409,416,432,444-459
+  s_877491ca99e7c5::t_f70175bf448d92 36-41
+  s_877491ca99e7c5::t_c7b8dfad19cda7 342-347
+  s_877491ca99e7c5::t_bb3c1b6a06965d 516-517
+  s_877491ca99e7c5::t_3ab84dbddb2180 547-548,554-555,562-571
+  s_877491ca99e7c5::t_c69455e3036863 588-592,594-596,604
+  s_877491ca99e7c5::t_b5e525161cca1e 615
+  s_877491ca99e7c5::t_691a28dfd916fc 629,633-643
+scripts/shop_codec.py
+  s_877491ca99e7c5::t_ef5ee2777012fc 255
+  s_877491ca99e7c5::t_094af61d1f2c6e 465-470
+  s_877491ca99e7c5::t_5d80348c26714c 19
+  s_877491ca99e7c5::t_21582a88831c31 457
+web/src/app/shops/[shopId]/editor.module.css
+  s_877491ca99e7c5::t_f9f565ab28e0b7 135,173-193
+  s_877491ca99e7c5::t_3d65a01d61bc4d 85
+  s_877491ca99e7c5::t_de1ee3657c9801 105-106,113-134
+  s_877491ca99e7c5::t_73d985efebfc22 136
+web/src/components/ItemDetail.module.css
+  s_877491ca99e7c5::t_94e165e43de8d1 45-62
+scripts/shop_nbt.py
+  s_877491ca99e7c5::t_7b6e389a37ddc3 11-12
+  s_877491ca99e7c5::t_591105cb7a9107 403-406
+  s_877491ca99e7c5::t_41e1228f180165 293-306,311,314-317,324-335
+  s_877491ca99e7c5::t_892e02847e0a6d 353
+  s_877491ca99e7c5::t_53c2426540ce8c 28-30
+  s_877491ca99e7c5::t_40bcec070c24d1 221-259,261,281-292,307-310,312-313,318-323,336-344
+  s_a1ad894fe5451b::t_82d44307d70745 345-346
+web/src/components/ItemList.module.css
+  s_877491ca99e7c5::t_df182a9068f16c 53-64,66-67,73,86-97
+  s_a1ad894fe5451b::t_c6f749275034ea 98
+api/main.py
+  s_877491ca99e7c5::t_fdb1af7b6405f4 508-534
+  s_877491ca99e7c5::t_56b6d8029dc856 48
+  s_877491ca99e7c5::t_e32c44187c8c7f 51
+  s_877491ca99e7c5::t_fb3ce14cdbb46b 298-303
+web/src/components/AddToShopDialog.tsx
+  s_877491ca99e7c5::t_accd24721a44d2 1-203,209-221,227-240,246-276
+  s_877491ca99e7c5::t_8128b3d9b3848d 204-208
+  s_877491ca99e7c5::t_709425a3640d12 241-245
+  s_877491ca99e7c5::t_bad64bc5b15dae 222-226
+scripts/export_shop.py
+  s_877491ca99e7c5::t_a7673052ad706f 367
+web/src/components/AddToShopDialog.module.css
+  s_877491ca99e7c5::t_bcb9d88d2fff12 1-128
+web/src/components/ItemDetail.tsx
+  s_877491ca99e7c5::t_ca9784487e0759 37,39-42
+  s_877491ca99e7c5::t_b6bc94cbcc35ff 5
+  s_877491ca99e7c5::t_3560a1f1841d54 73-82
+  s_877491ca99e7c5::t_8cb145b0530379 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa716ed042238c74df1fd75484097270a28990c6",
+  "prompts": {},
+  "humans": {
+    "h_d02c471fbc535d": {
+      "author": "pnnh <linyangz@outlook.com>"
+    }
+  },
+  "sessions": {
+    "s_877491ca99e7c5": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4c3a8ca0-211f-46c8-b1ea-bce5bd179581",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    },
+    "s_a1ad894fe5451b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "badaedd6-66e3-4b30-a5de-e417ba57a4a6",
+        "model": "default"
+      },
+      "human_author": "pnnh <linyangz@outlook.com>"
+    }
+  }
+}

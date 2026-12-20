@@ -1,7 +1,9 @@
-"""FastAPI service wrapping scripts/catalog + MCFusionAgent bridge."""
+"""FastAPI service wrapping scripts/catalog + MCFusionAgent bridge / local cache."""
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -19,9 +21,18 @@ from catalog import (  # noqa: E402
     JeiQuery,
     collect_unique_item_summaries,
     enrich_item,
+    enrich_records,
     load_pricing_config,
     paginate_items,
     parse_jei_query,
+)
+from catalog_cache import (  # noqa: E402
+    cache_dir,
+    cache_overview,
+    cached_icon_bytes,
+    current_is_complete,
+    load_cached_records,
+    search_cached_items,
 )
 from fusion_client import (  # noqa: E402
     FusionClient,
@@ -48,6 +59,7 @@ _pricing = None
 _LIST_CACHE_TTL_SEC = 20.0
 _LIST_CACHE_MAX = 32
 _list_cache: dict[tuple[str | None, str | None, str | None], tuple[float, list[dict[str, Any]]]] = {}
+_refresh_proc: subprocess.Popen[Any] | None = None
 
 
 def _unique_list_for_query(client: FusionClient, parsed: JeiQuery) -> list[dict[str, Any]]:
@@ -75,6 +87,16 @@ def get_pricing():
     if _pricing is None:
         _pricing = load_pricing_config()
     return _pricing
+
+
+def try_client(*, timeout: float | None = None) -> FusionClient | None:
+    try:
+        client = FusionClient.from_args()
+    except FusionError:
+        return None
+    if timeout is not None:
+        client.timeout = timeout
+    return client
 
 
 def get_client() -> FusionClient:
@@ -105,7 +127,10 @@ def raise_bridge(exc: Exception) -> None:
 def with_public_icon(item: dict[str, Any]) -> dict[str, Any]:
     """Copy item and rewrite bridge iconUrl → /api/icons/... for the browser."""
     out = dict(item)
-    proxied = public_icon_url(icon_url=out.get("iconUrl"), item_id=out.get("id"))
+    raw = out.get("iconUrl")
+    if isinstance(raw, str) and raw.startswith("/api/icons/"):
+        return out
+    proxied = public_icon_url(icon_url=raw, item_id=out.get("id"))
     if proxied:
         out["iconUrl"] = proxied
     else:
@@ -113,31 +138,39 @@ def with_public_icon(item: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-@app.get("/api/health")
-def health() -> dict[str, Any]:
-    out: dict[str, Any] = {"ok": True, "service": "mcshopeditor-api"}
+def _probe_bridge() -> dict[str, Any]:
+    if _refresh_running():
+        return {
+            "reachable": False,
+            "error": "正在写入本地缓存，暂缓探测桥接",
+            "iconsAvailable": False,
+        }
+    client = try_client(timeout=5.0)
+    if client is None:
+        return {
+            "reachable": False,
+            "error": "缺少 MCFUSION_TOKEN 或无法创建桥接客户端",
+            "iconsAvailable": False,
+        }
+    out: dict[str, Any] = {"url": client.base_url, "reachable": False}
     try:
-        client = FusionClient.from_args()
-        out["bridge"] = {"url": client.base_url, "reachable": False}
         caps = client.capabilities()
         tools = caps.get("tools") or {}
         icons = tools.get("icons") if isinstance(tools, dict) else None
-        out["bridge"]["reachable"] = True
-        out["bridge"]["capabilities"] = {
+        out["reachable"] = True
+        out["capabilities"] = {
             "tools": tools,
             "side": caps.get("side"),
             "modVersion": caps.get("modVersion") or caps.get("version"),
         }
-        out["bridge"]["iconsAvailable"] = bool(
-            isinstance(icons, dict) and icons.get("available")
-        )
+        out["iconsAvailable"] = bool(isinstance(icons, dict) and icons.get("available"))
         try:
             cost_status = client.cost_status()
         except FusionError:
             cost_status = None
         if isinstance(cost_status, dict):
             geo = cost_status.get("geo") if isinstance(cost_status.get("geo"), dict) else {}
-            out["bridge"]["cost"] = {
+            out["cost"] = {
                 "ready": cost_status.get("ready"),
                 "geoComplete": geo.get("complete"),
                 "geoScanning": geo.get("scanning"),
@@ -145,10 +178,87 @@ def health() -> dict[str, Any]:
                 "geoProgress": geo.get("progressPercent"),
             }
     except FusionError as e:
-        out["bridge"] = {"reachable": False, "error": str(e), "iconsAvailable": False}
+        out = {"url": client.base_url, "reachable": False, "error": str(e), "iconsAvailable": False}
     except Exception as e:
-        out["bridge"] = {"reachable": False, "error": str(e), "iconsAvailable": False}
+        out = {"url": client.base_url, "reachable": False, "error": str(e), "iconsAvailable": False}
     return out
+
+
+def _refresh_running() -> bool:
+    global _refresh_proc
+    if _refresh_proc is not None and _refresh_proc.poll() is None:
+        return True
+    return bool(cache_overview().get("running"))
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    overview = cache_overview()
+    current = overview.get("current") or {}
+    readable = bool(overview.get("readable"))
+    out: dict[str, Any] = {
+        "ok": True,
+        "service": "mcshopeditor-api",
+        "source": "sqlite" if readable else "live",
+        "cache": overview,
+        "bridge": _probe_bridge(),
+    }
+    if readable:
+        out["bridge"]["iconsAvailable"] = True
+        if current.get("geoComplete") is not None:
+            cost = dict(out["bridge"].get("cost") or {})
+            cost.setdefault("ready", current.get("caReady"))
+            cost.setdefault("geoComplete", current.get("geoComplete"))
+            cost.setdefault("geoPhase", current.get("geoPhase"))
+            cost.setdefault("geoProgress", current.get("geoProgress"))
+            out["bridge"]["cost"] = cost
+    return out
+
+
+@app.get("/api/cache/status")
+def cache_status() -> dict[str, Any]:
+    overview = cache_overview()
+    overview["running"] = _refresh_running()
+    return overview
+
+
+@app.post("/api/cache/refresh")
+def cache_refresh() -> dict[str, Any]:
+    """Start initial dump or full refresh. Requires a live client bridge."""
+    global _refresh_proc
+    if _refresh_running():
+        raise HTTPException(status_code=409, detail="缓存任务已在运行")
+    if try_client() is None:
+        raise HTTPException(
+            status_code=503,
+            detail="更新缓存需要游戏客户端桥接和 MCFUSION_TOKEN",
+        )
+    log_dir = cache_dir()
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / "refresh.log"
+    cmd = [sys.executable, str(SCRIPTS / "cache_catalog.py")]
+    if current_is_complete():
+        cmd.append("--refresh")
+    env = os.environ.copy()
+    already_complete = current_is_complete()
+    try:
+        with open(log_file, "a", encoding="utf-8") as log_fp:
+            _refresh_proc = subprocess.Popen(
+                cmd,
+                cwd=str(ROOT),
+                env=env,
+                stdout=log_fp,
+                stderr=subprocess.STDOUT,
+            )
+    except OSError as e:
+        raise HTTPException(status_code=500, detail=f"无法启动缓存任务：{e}") from e
+    return {
+        "started": True,
+        "pid": _refresh_proc.pid,
+        "refresh": already_complete,
+        "log": str(log_file),
+        "cache": cache_overview(),
+    }
 
 
 @app.get("/api/config/pricing")
@@ -177,6 +287,24 @@ def list_items(
     page_size: int = Query(64, ge=1, le=256, alias="pageSize"),
 ) -> dict[str, Any]:
     parsed = parse_jei_query(q)
+    if current_is_complete():
+        page_items, total, total_pages = search_cached_items(
+            parsed, page=page, page_size=page_size
+        )
+        return {
+            "items": [with_public_icon(it) for it in page_items],
+            "page": page,
+            "pageSize": page_size,
+            "total": total,
+            "totalPages": total_pages,
+            "source": "sqlite",
+            "parsedQuery": {
+                "query": parsed.query,
+                "namespace": parsed.namespace,
+                "tag": parsed.tag,
+            },
+        }
+
     client = get_client()
     try:
         unique_items = _unique_list_for_query(client, parsed)
@@ -201,6 +329,7 @@ def list_items(
         "pageSize": page_size,
         "total": total,
         "totalPages": total_pages,
+        "source": "live",
         "parsedQuery": {
             "query": parsed.query,
             "namespace": parsed.namespace,
@@ -211,11 +340,21 @@ def list_items(
 
 @app.get("/api/icons/{icon_path:path}")
 def get_icon(icon_path: str) -> Response:
-    """Proxy bridge /iconscache/... with server-side Bearer (no token in browser)."""
+    """Serve cached PNG first; otherwise proxy the live bridge."""
     try:
         rel = validate_icon_rel(icon_path)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+    cached = cached_icon_bytes(rel)
+    if cached:
+        return Response(
+            content=cached,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    if current_is_complete():
+        raise HTTPException(status_code=404, detail=f"缓存中没有图标：{rel}")
 
     client = get_client()
     try:
@@ -246,8 +385,27 @@ def get_item_detail(item_id: str) -> dict[str, Any]:
             detail="物品 ID 须为 namespace:path 形式，例如 minecraft:diamond",
         )
 
-    client = get_client()
     cfg = get_pricing()
+    if current_is_complete():
+        loaded = load_cached_records(item_id)
+        if loaded is None:
+            raise HTTPException(status_code=404, detail=f"未找到物品：{item_id}")
+        detail, cost = loaded
+        row = enrich_records(
+            item_id,
+            detail,
+            cost,
+            cfg,
+            skip_excluded=False,
+            require_cost=False,
+        )
+        if row is None:
+            raise HTTPException(status_code=404, detail=f"未找到物品：{item_id}")
+        out = with_public_icon(row)
+        out["source"] = "sqlite"
+        return out
+
+    client = get_client()
     try:
         row = enrich_item(
             client,
@@ -262,4 +420,6 @@ def get_item_detail(item_id: str) -> dict[str, Any]:
 
     if row is None:
         raise HTTPException(status_code=404, detail=f"未找到物品：{item_id}")
-    return with_public_icon(row)
+    out = with_public_icon(row)
+    out["source"] = "live"
+    return out

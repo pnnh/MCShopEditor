@@ -84,10 +84,17 @@
   border-radius: 3px;
 }
 
-.status {
+.actions {
   grid-column: 3;
   grid-row: 1 / span 2;
   align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: stretch;
+}
+
+.cacheBtn {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0.35rem 0.75rem;
@@ -95,7 +102,27 @@
   cursor: pointer;
   background: var(--chip);
   color: var(--fg);
-  max-width: 14rem;
+  white-space: nowrap;
+}
+
+.cacheBtn:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.cacheBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.status {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  background: var(--chip);
+  color: var(--fg);
+  max-width: 16rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -124,7 +151,7 @@
 
   .searchWrap,
   .hint,
-  .status {
+  .actions {
     grid-column: 1;
     grid-row: auto;
   }

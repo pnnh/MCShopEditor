@@ -5,14 +5,20 @@ import { ItemDetailPanel } from "@/components/ItemDetail";
 import { ItemList } from "@/components/ItemList";
 import { SearchToolbar } from "@/components/SearchToolbar";
 import { SplitPane } from "@/components/SplitPane";
-import { fetchHealth, fetchItemDetail, fetchItems, fetchPricingConfig } from "@/lib/api";
+import {
+  fetchHealth,
+  fetchItemDetail,
+  fetchItems,
+  fetchPricingConfig,
+  startCacheRefresh,
+} from "@/lib/api";
 import {
   clampScale,
   readStoredScale,
   writeStoredScale,
   type PricingConfigPublic,
 } from "@/lib/pricing";
-import type { ItemDetail, ItemSummary } from "@/lib/types";
+import type { CacheOverview, ItemDetail, ItemSummary } from "@/lib/types";
 import styles from "./page.module.css";
 
 const PAGE_SIZE = 64;
@@ -35,6 +41,9 @@ export default function Home() {
 
   const [bridgeOk, setBridgeOk] = useState<boolean | null>(null);
   const [bridgeLabel, setBridgeLabel] = useState("检测桥接…");
+  const [cacheInfo, setCacheInfo] = useState<CacheOverview | null>(null);
+  const [cacheBusy, setCacheBusy] = useState(false);
+  const [cacheError, setCacheError] = useState<string | null>(null);
 
   const [pricingConfig, setPricingConfig] = useState<PricingConfigPublic | null>(
     null,
@@ -43,6 +52,13 @@ export default function Home() {
 
   const listReq = useRef(0);
   const detailReq = useRef(0);
+  const cacheRunning = Boolean(cacheInfo?.running);
+  const cacheReadable = Boolean(cacheInfo?.readable);
+  const cacheActionLabel = cacheRunning
+    ? "缓存进行中…"
+    : cacheReadable
+      ? "更新缓存"
+      : "初次缓存";
 
   useEffect(() => {
     setVssScale(readStoredScale(10));
@@ -101,23 +117,52 @@ export default function Home() {
   const refreshHealth = useCallback(async () => {
     try {
       const h = await fetchHealth();
-      const ok = Boolean(h.bridge?.reachable);
-      setBridgeOk(ok);
-      if (ok) {
+      const cache = h.cache || null;
+      setCacheInfo(cache);
+      const readable = Boolean(cache?.readable);
+      const running = Boolean(cache?.running);
+      const staging = cache?.staging;
+      const current = cache?.current;
+      const bridgeReachable = Boolean(h.bridge?.reachable);
+      const usable = readable || bridgeReachable;
+      setBridgeOk(usable);
+
+      if (running) {
+        const done = staging?.processedCount ?? staging?.iconOk ?? 0;
+        const total = staging?.expectedCount ?? current?.expectedCount ?? 0;
+        setBridgeLabel(
+          total > 0 ? `正在缓存 ${done}/${total}` : "正在写入本地缓存…",
+        );
+        return;
+      }
+
+      if (readable) {
+        const count = current?.itemCount ?? 0;
+        const geo =
+          current?.geoComplete === false
+            ? " · GEO 未完成"
+            : current?.geoComplete
+              ? " · GEO 已完成"
+              : "";
+        setBridgeLabel(`本地缓存 ${count} 项${geo}`);
+        return;
+      }
+
+      if (bridgeReachable) {
         const geoComplete = h.bridge?.cost?.geoComplete;
         if (geoComplete === false) {
           const phase = h.bridge?.cost?.geoPhase;
           const progress = h.bridge?.cost?.geoProgress;
           setBridgeLabel(
-            `桥接已连接 · GEO 未完成${phase ? ` ${phase}` : ""}${
+            `桥接已连接 · 尚未缓存 · GEO 未完成${phase ? ` ${phase}` : ""}${
               progress != null ? ` ${progress}%` : ""
             }`,
           );
         } else {
-          setBridgeLabel("桥接已连接");
+          setBridgeLabel("桥接已连接 · 尚未缓存");
         }
       } else {
-        setBridgeLabel(`桥接断开`);
+        setBridgeLabel("尚未缓存且桥接断开");
         console.warn("bridge:", h.bridge?.error);
       }
     } catch (e) {
@@ -154,7 +199,30 @@ export default function Home() {
       .finally(() => {
         if (id === listReq.current) setListLoading(false);
       });
-  }, [debouncedQuery, page]);
+  }, [debouncedQuery, page, cacheReadable]);
+
+  const onCacheAction = useCallback(async () => {
+    setCacheBusy(true);
+    setCacheError(null);
+    try {
+      await startCacheRefresh();
+      await refreshHealth();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setCacheError(msg);
+      setListError(msg);
+    } finally {
+      setCacheBusy(false);
+    }
+  }, [refreshHealth]);
+
+  useEffect(() => {
+    if (!cacheRunning) return;
+    const id = window.setInterval(() => {
+      void refreshHealth();
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [cacheRunning, refreshHealth]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -188,7 +256,13 @@ export default function Home() {
         bridgeOk={bridgeOk}
         bridgeLabel={bridgeLabel}
         onRefreshHealth={() => void refreshHealth()}
+        cacheActionLabel={cacheActionLabel}
+        cacheActionDisabled={cacheBusy || cacheRunning}
+        onCacheAction={() => void onCacheAction()}
       />
+      {cacheError ? (
+        <div className={styles.cacheError}>{cacheError}</div>
+      ) : null}
       <main className={styles.main}>
         <SplitPane
           left={

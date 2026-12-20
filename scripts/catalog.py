@@ -223,6 +223,30 @@ def enrich_item(
 
     detail = client.get_item(item_id)
     cost = client.get_cost(item_id)
+    return enrich_records(
+        item_id,
+        detail,
+        cost,
+        cfg,
+        summary=summary,
+        skip_excluded=False,
+        require_cost=require_cost,
+    )
+
+
+def enrich_records(
+    item_id: str,
+    detail: dict[str, Any],
+    cost: dict[str, Any] | None,
+    cfg: PricingConfig,
+    *,
+    summary: dict[str, Any] | None = None,
+    skip_excluded: bool = True,
+    require_cost: bool = True,
+) -> dict[str, Any] | None:
+    """Attach category + pricing from already-fetched detail/cost payloads."""
+    if skip_excluded and item_excluded(item_id, cfg):
+        return None
 
     row: dict[str, Any] = {
         "id": item_id,

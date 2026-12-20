@@ -7,6 +7,7 @@
 ## 功能概览
 
 - 通过 HTTP `/rpc` 拉取物品列表与 CA 分数
+- 可将完整目录、分数和图标缓存到本地 SQLite，之后 Web 可离线查询
 - 按 `config/default_pricing.toml` 定价（score → VSS；卖价默认抽成 20%）
 - 写出 JSON / CSV / gzip NBT `.shop`
 - 目录分类使用 **通用货币**（`shopType.currency`，仅 `money`）
@@ -75,7 +76,7 @@ Cursor 可在本仓库或 MCFusionAgent 根目录配置 MCP，指向 `http://127
 
 给玩家提供 GUI：按 JEI 风格语法搜索物品，查看元数据与建议买/卖价、分类；**不会**自动生成 `.shop`。
 
-需要同时运行三部分：游戏内 MCFusionAgent 桥接（`25610`）、本仓库 FastAPI（`8765`）、前端 Next.js（`3000`）。
+首次使用或点击「更新缓存」时，需要游戏内 MCFusionAgent 桥接（`25610`）在线，并且 CA 已就绪、GEO 已完成。完成本地缓存后，日常搜索可以只开 FastAPI（`8765`）和 Next.js（`3000`），不必一直开着游戏。
 
 ### Linux / macOS
 
@@ -116,7 +117,26 @@ $env:MCFUSION_TOKEN = '你的令牌'
 
 页面右上角若显示「API 不可用」，通常是 FastAPI 没在 `8765` 监听，或前端把 `/api` 代理到了错误地址。`MCSHOP_API_PROXY` 应指向 FastAPI（`http://127.0.0.1:8765`），不要写成模组桥接端口 `25610`。
 
-物品图标：依赖 MCFusionAgent `bridge.icons.enabled`（list/get 返回 `iconUrl`）。本 API 将桥接地址改写为 `/api/icons/...` 并服务端 Bearer 拉 PNG，浏览器不接触令牌；图标不可用时回退占位图。
+物品图标：依赖 MCFusionAgent `bridge.icons.enabled`（list/get 返回 `iconUrl`）。本 API 将桥接地址改写为 `/api/icons/...` 并服务端 Bearer 拉 PNG，浏览器不接触令牌；图标不可用时回退占位图。完成本地缓存后，图标改由 `data/cache/current/icons/` 提供。
+
+### 本地 SQLite 缓存
+
+完整快照包含当前 Web 所需的物品列表、详情 Tags、CA 分数、GEO 状态和 PNG 图标。缓存完整后，`/api/items`、详情和图标都只读 SQLite；游戏可以关闭。
+
+初次缓存或更新缓存都要求客户端桥接在线（25610），并且 CA READY、GEO COMPLETE。专用服务端 25611 不能渲染图标，不能用来灌库。
+
+```powershell
+# 查看缓存状态
+.\.venv\Scripts\python.exe scripts\cache_catalog.py --status
+
+# 初次落库；若上次中断，再次运行会从暂存续跑
+.\.venv\Scripts\python.exe scripts\cache_catalog.py --token $env:MCFUSION_TOKEN
+
+# 从游戏重新全量同步
+.\.venv\Scripts\python.exe scripts\cache_catalog.py --token $env:MCFUSION_TOKEN --refresh
+```
+
+Web 页右上角提供「初次缓存 / 更新缓存」。写入过程在 `data/cache/staging/`，校验通过后才会替换 `data/cache/current/`。该目录已加入 `.gitignore`。
 
 定价：默认以 CA score 为主；`score_to_vss_scale`（默认 **10**，须 ≥1）统一把 score 换成买价。可选 `[pricing_rules]` 做覆盖/倍率。Web 详情在建议买价旁可选临时倍率（1/5/10/20/50/100 或自定义，上限 1000），本地 `localStorage` 记住；买/卖价与拆分会随倍率重算。
 
@@ -191,6 +211,7 @@ ATM 级全量不宜当作运营店：导出是原料；用 `--buy-only`、`--max
 .venv/bin/python scripts/test_shop_nbt.py
 .venv/bin/python scripts/test_catalog.py
 .venv/bin/python scripts/test_icons.py
+.venv/bin/python scripts/test_catalog_cache.py
 ```
 
 Windows：把 `.venv/bin/python` 换成 `.venv\Scripts\python.exe`。

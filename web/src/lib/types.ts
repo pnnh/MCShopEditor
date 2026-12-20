@@ -66,9 +66,40 @@ export type ItemsPage = {
   };
 };
 
+export type CacheSnapshotStatus = {
+  present?: boolean;
+  complete?: boolean;
+  status?: string;
+  itemCount?: number;
+  expectedCount?: number;
+  detailOk?: number;
+  costOk?: number;
+  iconOk?: number;
+  iconFail?: number;
+  processedCount?: number;
+  phase?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  error?: string | null;
+  geoComplete?: boolean | null;
+  geoPhase?: string | null;
+  geoProgress?: number | null;
+  caReady?: boolean | null;
+};
+
+export type CacheOverview = {
+  dir?: string;
+  current?: CacheSnapshotStatus;
+  staging?: CacheSnapshotStatus;
+  running?: boolean;
+  readable?: boolean;
+};
+
 export type HealthResponse = {
   ok: boolean;
   service?: string;
+  source?: "sqlite" | "live" | string;
+  cache?: CacheOverview;
   bridge?: {
     url?: string;
     reachable?: boolean;

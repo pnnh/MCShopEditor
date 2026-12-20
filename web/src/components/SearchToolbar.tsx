@@ -8,6 +8,9 @@ type Props = {
   bridgeOk: boolean | null;
   bridgeLabel: string;
   onRefreshHealth: () => void;
+  cacheActionLabel: string;
+  cacheActionDisabled?: boolean;
+  onCacheAction: () => void;
 };
 
 export function SearchToolbar({
@@ -16,6 +19,9 @@ export function SearchToolbar({
   bridgeOk,
   bridgeLabel,
   onRefreshHealth,
+  cacheActionLabel,
+  cacheActionDisabled,
+  onCacheAction,
 }: Props) {
   const statusClass =
     bridgeOk === null ? styles.warn : bridgeOk ? styles.ok : styles.bad;
@@ -47,18 +53,29 @@ export function SearchToolbar({
           </button>
         ) : null}
       </div>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.cacheBtn}
+          onClick={onCacheAction}
+          disabled={cacheActionDisabled}
+          title="从 MCFusionAgent 同步完整物品、分数与图标到本地 SQLite"
+        >
+          {cacheActionLabel}
+        </button>
+        <button
+          type="button"
+          className={`${styles.status} ${statusClass}`}
+          onClick={onRefreshHealth}
+          title="点击刷新状态"
+        >
+          {bridgeLabel}
+        </button>
+      </div>
       <p className={styles.hint}>
         语法：普通文本 · <code>@modid</code> · <code>#tag</code> 或{" "}
         <code>#ns:path</code>（多条件 AND）
       </p>
-      <button
-        type="button"
-        className={`${styles.status} ${statusClass}`}
-        onClick={onRefreshHealth}
-        title="点击刷新桥接状态"
-      >
-        {bridgeLabel}
-      </button>
     </header>
   );
 }

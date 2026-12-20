@@ -1,5 +1,10 @@
 import type { PricingConfigPublic } from "./pricing";
-import type { HealthResponse, ItemDetail, ItemsPage } from "./types";
+import type {
+  CacheOverview,
+  HealthResponse,
+  ItemDetail,
+  ItemsPage,
+} from "./types";
 
 async function readError(res: Response): Promise<string> {
   try {
@@ -44,6 +49,25 @@ export async function fetchItemDetail(id: string): Promise<ItemDetail> {
 
 export async function fetchPricingConfig(): Promise<PricingConfigPublic> {
   const res = await fetch("/api/config/pricing", { cache: "no-store" });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function fetchCacheStatus(): Promise<CacheOverview> {
+  const res = await fetch("/api/cache/status", { cache: "no-store" });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function startCacheRefresh(): Promise<{
+  started?: boolean;
+  pid?: number;
+  cache?: CacheOverview;
+}> {
+  const res = await fetch("/api/cache/refresh", {
+    method: "POST",
+    cache: "no-store",
+  });
   if (!res.ok) throw new Error(await readError(res));
   return res.json();
 }

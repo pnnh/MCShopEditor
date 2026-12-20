@@ -16,6 +16,7 @@ import nbtlib
 from nbtlib.tag import Byte, Compound, Double, Int, String
 
 from shop_nbt import (
+    EXCHANGE_CATEGORY_NAME,
     SHOP_BARTER,
     SHOP_CURRENCY,
     TRADE_BUY,
@@ -251,6 +252,7 @@ def _category_document(category: Compound) -> dict[str, Any]:
             _merchant_document(m) for m in merchants if isinstance(m, Compound)
         ],
         "hasAdvanced": category_has_advanced(category),
+        "reserved": _as_str(category.get("name")).strip() == EXCHANGE_CATEGORY_NAME,
     }
 
 
@@ -452,6 +454,7 @@ def validate_document(document: dict[str, Any]) -> list[str]:
         errors.append("缺少分类列表")
         return errors
     seen_cat: set[str] = set()
+    reserved_count = 0
     for i, cat in enumerate(cats):
         prefix = f"分类 {i + 1}"
         if not isinstance(cat, dict):
@@ -459,6 +462,12 @@ def validate_document(document: dict[str, Any]) -> list[str]:
             continue
         cat_name = _as_str(cat.get("name")).strip() or prefix
         prefix = f"分类「{cat_name}」"
+        if cat_name == EXCHANGE_CATEGORY_NAME:
+            reserved_count += 1
+            if reserved_count > 1:
+                errors.append(f"「{EXCHANGE_CATEGORY_NAME}」是保留分类名，只能有一个")
+            if shop_type_short(cat.get("shopType")) != SHOP_TYPE_BARTER:
+                errors.append(f"「{EXCHANGE_CATEGORY_NAME}」必须是以物换物分类")
         cat_id = _as_str(cat.get("id")).strip()
         if not cat_id:
             errors.append(f"{prefix} 缺少 ID")

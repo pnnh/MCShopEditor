@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AddToShopDialog } from "@/components/AddToShopDialog";
 import { ItemDetailPanel } from "@/components/ItemDetail";
 import { ItemList } from "@/components/ItemList";
 import { SearchToolbar } from "@/components/SearchToolbar";
@@ -14,11 +15,19 @@ import {
 } from "@/lib/api";
 import {
   clampScale,
+  quoteFromDetail,
   readStoredScale,
   writeStoredScale,
   type PricingConfigPublic,
 } from "@/lib/pricing";
 import type { CacheOverview, ItemDetail, ItemSummary } from "@/lib/types";
+
+type AddTarget = {
+  itemId: string;
+  displayName: string;
+  buyVss: number;
+  sellVss: number;
+};
 import styles from "./page.module.css";
 
 const PAGE_SIZE = 64;
@@ -49,6 +58,8 @@ export default function Home() {
     null,
   );
   const [vssScale, setVssScale] = useState(10);
+  const [addTarget, setAddTarget] = useState<AddTarget | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const listReq = useRef(0);
   const detailReq = useRef(0);
@@ -248,6 +259,30 @@ export default function Home() {
       });
   }, [selectedId]);
 
+  const openAddDialog = useCallback(
+    async (item: { id: string; displayName?: string }) => {
+      setAddError(null);
+      try {
+        const detailRow =
+          detail && detail.id === item.id ? detail : await fetchItemDetail(item.id);
+        const quote = quoteFromDetail(detailRow, vssScale, pricingConfig);
+        if (!quote) {
+          setAddError("该物品暂无建议价，无法加入商店");
+          return;
+        }
+        setAddTarget({
+          itemId: detailRow.id,
+          displayName: detailRow.displayName || item.displayName || detailRow.id,
+          buyVss: quote.buy_vss,
+          sellVss: quote.sell_vss,
+        });
+      } catch (e) {
+        setAddError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [detail, pricingConfig, vssScale],
+  );
+
   return (
     <div className={styles.shell}>
       <SearchToolbar
@@ -263,6 +298,7 @@ export default function Home() {
       {cacheError ? (
         <div className={styles.cacheError}>{cacheError}</div>
       ) : null}
+      {addError ? <div className={styles.cacheError}>{addError}</div> : null}
       <main className={styles.main}>
         <SplitPane
           left={
@@ -276,6 +312,7 @@ export default function Home() {
               loading={listLoading}
               error={listError}
               onPageChange={setPage}
+              onAddToShop={(item) => void openAddDialog(item)}
             />
           }
           right={
@@ -286,10 +323,23 @@ export default function Home() {
               scale={vssScale}
               onScaleChange={onScaleChange}
               pricingConfig={pricingConfig}
+              onAddToShop={() => {
+                if (detail) void openAddDialog(detail);
+              }}
             />
           }
         />
       </main>
+      {addTarget ? (
+        <AddToShopDialog
+          itemId={addTarget.itemId}
+          displayName={addTarget.displayName}
+          buyVss={addTarget.buyVss}
+          sellVss={addTarget.sellVss}
+          scale={vssScale}
+          onClose={() => setAddTarget(null)}
+        />
+      ) : null}
     </div>
   );
 }

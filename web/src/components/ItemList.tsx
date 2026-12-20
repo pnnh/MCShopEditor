@@ -14,6 +14,7 @@ type Props = {
   loading: boolean;
   error: string | null;
   onPageChange: (page: number) => void;
+  onAddToShop?: (item: ItemSummary) => void;
 };
 
 export function ItemList({
@@ -26,6 +27,7 @@ export function ItemList({
   loading,
   error,
   onPageChange,
+  onAddToShop,
 }: Props) {
   return (
     <section className={styles.panel}>
@@ -43,10 +45,10 @@ export function ItemList({
         {items.map((it) => {
           const active = it.id === selectedId;
           return (
-            <li key={it.id}>
+            <li key={it.id} className={`${styles.rowWrap} ${active ? styles.active : ""}`}>
               <button
                 type="button"
-                className={`${styles.row} ${active ? styles.active : ""}`}
+                className={styles.row}
                 onClick={() => onSelect(it.id)}
               >
                 <ItemIcon
@@ -60,6 +62,15 @@ export function ItemList({
                   <span className={styles.id}>{it.id}</span>
                 </span>
               </button>
+              {onAddToShop ? (
+                <button
+                  type="button"
+                  className={styles.addBtn}
+                  onClick={() => onAddToShop(it)}
+                >
+                  加入
+                </button>
+              ) : null}
             </li>
           );
         })}

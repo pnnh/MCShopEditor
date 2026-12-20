@@ -1,9 +1,11 @@
 import type { PricingConfigPublic } from "./pricing";
 import type {
+  AppendShopMerchantsResult,
   CacheOverview,
   HealthResponse,
   ItemDetail,
   ItemsPage,
+  ShopCategory,
   ShopDocument,
   ShopSummary,
 } from "./types";
@@ -51,6 +53,12 @@ export async function fetchItemDetail(id: string): Promise<ItemDetail> {
 
 export async function fetchPricingConfig(): Promise<PricingConfigPublic> {
   const res = await fetch("/api/config/pricing", { cache: "no-store" });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function fetchExchangeCategory(): Promise<ShopCategory> {
+  const res = await fetch("/api/config/exchange", { cache: "no-store" });
   if (!res.ok) throw new Error(await readError(res));
   return res.json();
 }
@@ -148,4 +156,23 @@ export async function deleteShop(id: string): Promise<void> {
 
 export function shopDownloadUrl(id: string): string {
   return `/api/shops/${encodeURIComponent(id)}/download`;
+}
+
+export async function appendShopMerchants(
+  shopId: string,
+  payload: {
+    categoryId: string;
+    itemId: string;
+    trades: { tradeType: "buy" | "sell"; money: number }[];
+    count?: number;
+  },
+): Promise<AppendShopMerchantsResult> {
+  const res = await fetch(`/api/shops/${encodeURIComponent(shopId)}/merchants`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
 }

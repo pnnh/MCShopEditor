@@ -18,6 +18,7 @@ from shop_codec import (
 )
 from shop_library import (
     ShopLibraryError,
+    append_currency_merchants,
     create_shop,
     import_shop_bytes,
     list_shops,
@@ -162,6 +163,78 @@ class ShopLibraryTests(unittest.TestCase):
         imported = import_shop_bytes(data, shop_id="sample")
         self.assertEqual(imported["name"], "系统商店")
         self.assertEqual(len(imported["categoryInfos"]), 4)
+
+    def test_append_currency_merchants_skips_duplicates(self):
+        created = create_shop(shop_id="join", name="加入测试")
+        cat_id = created["categoryInfos"][0]["id"]
+        first = append_currency_merchants(
+            "join",
+            category_id=cat_id,
+            item_id="minecraft:apple",
+            trades=[
+                {"tradeType": "buy", "money": 12},
+                {"tradeType": "sell", "money": 6},
+            ],
+        )
+        self.assertEqual(len(first["added"]), 2)
+        self.assertEqual(first["skipped"], [])
+        merchants = first["categoryInfos"][0]["merchants"]
+        self.assertEqual(len(merchants), 2)
+        self.assertEqual(merchants[0]["itemResult"]["id"], "minecraft:apple")
+        self.assertEqual(merchants[0]["money"], 12)
+        second = append_currency_merchants(
+            "join",
+            category_id=cat_id,
+            item_id="minecraft:apple",
+            trades=[{"tradeType": "buy", "money": 99}],
+        )
+        self.assertEqual(second["added"], [])
+        self.assertEqual(len(second["skipped"]), 1)
+        self.assertEqual(len(second["categoryInfos"][0]["merchants"]), 2)
+        self.assertEqual(second["categoryInfos"][0]["merchants"][0]["money"], 12)
+
+    def test_reserved_exchange_name_and_sync(self):
+        created = create_shop(shop_id="fx", name="兑换店")
+        created["categoryInfos"].append(
+            {
+                "id": "fx-cat",
+                "name": "货币兑换",
+                "shopType": "item_for_item",
+                "iconItem": {"id": "minecraft:chest", "count": 1},
+                "merchants": [
+                    {
+                        "id": "old",
+                        "tradeType": "buy",
+                        "money": 0,
+                        "stock": 1,
+                        "itemResult": {"id": "minecraft:bread", "count": 1},
+                        "itemA": {"id": "minecraft:wheat", "count": 1},
+                        "itemB": None,
+                    }
+                ],
+            }
+        )
+        saved = save_shop("fx", created)
+        exchange = next(c for c in saved["categoryInfos"] if c["name"] == "货币兑换")
+        self.assertTrue(exchange["reserved"])
+        self.assertEqual(exchange["shopType"], "item_for_item")
+        self.assertGreaterEqual(len(exchange["merchants"]), 12)
+        self.assertEqual(exchange["merchants"][0]["itemA"]["id"], "lightmanscurrency:coin_copper")
+        created["categoryInfos"][0]["name"] = "货币兑换"
+        with self.assertRaises(ShopCodecError):
+            save_shop("fx", created)
+
+    def test_append_rejects_barter_category(self):
+        created = create_shop(shop_id="barter", name="兑换店")
+        created["categoryInfos"][0]["shopType"] = "item_for_item"
+        save_shop("barter", created)
+        with self.assertRaises(ShopLibraryError):
+            append_currency_merchants(
+                "barter",
+                category_id=created["categoryInfos"][0]["id"],
+                item_id="minecraft:bread",
+                trades=[{"tradeType": "buy", "money": 8}],
+            )
 
 
 if __name__ == "__main__":

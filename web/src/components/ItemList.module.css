@@ -50,14 +50,27 @@
   font-size: 0.9rem;
 }
 
+.rowWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.rowWrap:hover {
+  background: var(--row-hover);
+}
+
 .row {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 0.65rem;
   align-items: center;
   text-align: left;
   padding: 0.45rem 0.55rem;
-  border: 1px solid transparent;
+  border: none;
   border-radius: 6px;
   background: transparent;
   color: inherit;
@@ -65,13 +78,22 @@
   font: inherit;
 }
 
-.row:hover {
-  background: var(--row-hover);
-}
-
 .active {
   background: var(--row-active);
   border-color: var(--border);
+}
+
+.addBtn {
+  flex: 0 0 auto;
+  margin-right: 0.35rem;
+  border: 1px solid var(--border);
+  background: var(--chip);
+  color: var(--fg);
+  border-radius: 5px;
+  padding: 0.22rem 0.45rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
 }
 
 .text {

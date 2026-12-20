@@ -118,6 +118,7 @@ export type ShopCategory = {
   iconItem: ShopItemStack;
   merchants: ShopMerchant[];
   hasAdvanced?: boolean;
+  reserved?: boolean;
 };
 
 export type ShopDocument = {
@@ -129,6 +130,11 @@ export type ShopDocument = {
   categoryInfos: ShopCategory[];
   hasAdvanced?: boolean;
   updatedAt?: string;
+};
+
+export type AppendShopMerchantsResult = ShopDocument & {
+  added: { id: string; tradeType: string; money: number }[];
+  skipped: { itemId: string; tradeType: string; reason: string }[];
 };
 
 export type ShopSummary = {

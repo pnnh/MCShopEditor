@@ -57,6 +57,8 @@ class ShopNbtTests(unittest.TestCase):
         types = {str(c["name"]): str(c["shopType"]) for c in cats}
         self.assertEqual(types["木材与植物"], SHOP_CURRENCY)
         self.assertEqual(types["货币兑换"], SHOP_BARTER)
+        exchange = next(c for c in cats if str(c["name"]) == "货币兑换")
+        self.assertEqual(len(exchange["merchants"]), 12)
         wood = next(c for c in cats if str(c["name"]) == "木材与植物")
         self.assertEqual(len(wood["merchants"]), 2)  # buy + sell
         buy = wood["merchants"][0]

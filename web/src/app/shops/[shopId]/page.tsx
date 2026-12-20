@@ -4,14 +4,26 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ItemIcon } from "@/components/ItemIcon";
+import { TierBreakdown } from "@/components/TierBreakdown";
 import {
+  fetchExchangeCategory,
   fetchItemDetail,
   fetchItems,
+  fetchPricingConfig,
   fetchShop,
   iconUrlFromItemId,
   saveShop,
   shopDownloadUrl,
 } from "@/lib/api";
+import {
+  FALLBACK_DENOMS,
+  clampScale,
+  packTwoTiers,
+  quoteFromDetail,
+  readStoredScale,
+  type PricingConfigPublic,
+} from "@/lib/pricing";
+import { lookupItemSummaries } from "@/lib/itemLookup";
 import type {
   ItemSummary,
   ShopCategory,
@@ -20,6 +32,59 @@ import type {
   ShopMerchant,
 } from "@/lib/types";
 import styles from "./editor.module.css";
+
+const EXCHANGE_CATEGORY_NAME = "货币兑换";
+
+function isExchangeCategory(cat: ShopCategory | null | undefined): boolean {
+  return Boolean(cat && (cat.reserved || cat.name.trim() === EXCHANGE_CATEGORY_NAME));
+}
+
+function collectShopItemIds(doc: ShopDocument | null): string[] {
+  if (!doc) return [];
+  const ids = new Set<string>();
+  for (const cat of doc.categoryInfos) {
+    for (const merchant of cat.merchants) {
+      if (merchant.itemResult?.id) ids.add(merchant.itemResult.id);
+      if (merchant.itemA?.id) ids.add(merchant.itemA.id);
+      if (merchant.itemB?.id) ids.add(merchant.itemB.id);
+    }
+  }
+  return [...ids];
+}
+
+function itemTitle(
+  id: string | undefined,
+  count: number | undefined,
+  items: Record<string, ItemSummary>,
+  empty: string,
+): string {
+  if (!id) return empty;
+  const name = items[id]?.displayName || id;
+  return count && count > 1 ? `${name} ×${count}` : name;
+}
+
+function stackPayLabel(
+  stack: ShopItemStack | null | undefined,
+  items: Record<string, ItemSummary>,
+): string | null {
+  if (!stack?.id) return null;
+  const name = items[stack.id]?.displayName || stack.id;
+  return `${stack.count || 1}× ${name}`;
+}
+
+function merchantSubtitle(
+  shopType: string,
+  merchant: ShopMerchant,
+  items: Record<string, ItemSummary>,
+): string {
+  if (shopType === "currency") {
+    return `${merchant.tradeType === "sell" ? "卖出" : "买入"} · ${merchant.money}`;
+  }
+  const pays = [stackPayLabel(merchant.itemA, items), stackPayLabel(merchant.itemB, items)].filter(
+    Boolean,
+  );
+  return pays.length ? `支付 ${pays.join(" + ")}` : "未设置支付物品";
+}
 
 function newId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -55,6 +120,9 @@ export default function ShopEditorPage() {
   const [saving, setSaving] = useState(false);
   const [catId, setCatId] = useState<string | null>(null);
   const [merchantId, setMerchantId] = useState<string | null>(null);
+  const [pricingConfig, setPricingConfig] = useState<PricingConfigPublic | null>(null);
+  const [itemMeta, setItemMeta] = useState<Record<string, ItemSummary>>({});
+  const itemIds = useMemo(() => collectShopItemIds(doc), [doc]);
 
   const dirty = useMemo(
     () => Boolean(doc) && JSON.stringify(doc) !== savedSnap,
@@ -82,6 +150,23 @@ export default function ShopEditorPage() {
   }, [load]);
 
   useEffect(() => {
+    void fetchPricingConfig()
+      .then(setPricingConfig)
+      .catch((e) => console.warn("pricing config:", e));
+  }, []);
+
+  useEffect(() => {
+    if (itemIds.length === 0) return;
+    let cancelled = false;
+    void lookupItemSummaries(itemIds).then((rows) => {
+      if (!cancelled) setItemMeta((prev) => ({ ...prev, ...rows }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [itemIds]);
+
+  useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
       if (!dirty) return;
       e.preventDefault();
@@ -94,6 +179,8 @@ export default function ShopEditorPage() {
   const category = doc?.categoryInfos.find((c) => c.id === catId) || null;
   const merchant =
     category?.merchants.find((m) => m.id === merchantId) || null;
+  const hasExchange = Boolean(doc?.categoryInfos.some((c) => isExchangeCategory(c)));
+  const categoryLocked = isExchangeCategory(category);
 
   function updateDoc(mutator: (draft: ShopDocument) => void) {
     setDoc((prev) => {
@@ -106,6 +193,14 @@ export default function ShopEditorPage() {
 
   async function onSave() {
     if (!doc) return;
+    if (doc.categoryInfos.some((c) => c.name.trim() === EXCHANGE_CATEGORY_NAME && !isExchangeCategory(c))) {
+      setError(`「${EXCHANGE_CATEGORY_NAME}」是保留分类名`);
+      return;
+    }
+    if (doc.categoryInfos.filter((c) => c.name.trim() === EXCHANGE_CATEGORY_NAME).length > 1) {
+      setError(`「${EXCHANGE_CATEGORY_NAME}」是保留分类名，只能有一个`);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -187,25 +282,47 @@ export default function ShopEditorPage() {
         <aside className={styles.cats}>
           <div className={styles.paneHead}>
             <span>分类</span>
-            <button
-              type="button"
-              onClick={() =>
-                updateDoc((d) => {
-                  const cat: ShopCategory = {
-                    id: newId(),
-                    name: "新分类",
-                    shopType: "currency",
-                    iconItem: { id: "minecraft:chest", count: 1 },
-                    merchants: [],
-                  };
-                  d.categoryInfos.push(cat);
-                  setCatId(cat.id);
-                  setMerchantId(null);
-                })
-              }
-            >
-              新增
-            </button>
+            <div className={styles.paneActions}>
+              <button
+                type="button"
+                onClick={() =>
+                  updateDoc((d) => {
+                    const cat: ShopCategory = {
+                      id: newId(),
+                      name: "新分类",
+                      shopType: "currency",
+                      iconItem: { id: "minecraft:chest", count: 1 },
+                      merchants: [],
+                    };
+                    d.categoryInfos.push(cat);
+                    setCatId(cat.id);
+                    setMerchantId(null);
+                  })
+                }
+              >
+                新增分类
+              </button>
+              <button
+                type="button"
+                disabled={hasExchange}
+                title={hasExchange ? "当前商店已有货币兑换分类" : "按配置生成只读货币兑换分类"}
+                onClick={() => {
+                  if (hasExchange) return;
+                  void fetchExchangeCategory()
+                    .then((cat) => {
+                      updateDoc((d) => {
+                        if (d.categoryInfos.some((c) => isExchangeCategory(c))) return;
+                        d.categoryInfos.push(cat);
+                        setCatId(cat.id);
+                        setMerchantId(cat.merchants[0]?.id || null);
+                      });
+                    })
+                    .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+                }}
+              >
+                新增货币兑换
+              </button>
+            </div>
           </div>
           <ul>
             {doc.categoryInfos.map((cat, index) => (
@@ -222,8 +339,12 @@ export default function ShopEditorPage() {
                 >
                   <strong>{cat.name}</strong>
                   <span>
-                    {cat.shopType === "item_for_item" ? "以物换物" : "通用货币"} ·{" "}
-                    {cat.merchants.length}
+                    {isExchangeCategory(cat)
+                      ? "货币兑换 · 只读"
+                      : cat.shopType === "item_for_item"
+                        ? "以物换物"
+                        : "通用货币"}{" "}
+                    · {cat.merchants.length}
                   </span>
                 </button>
                 <div className={styles.miniActions}>
@@ -266,22 +387,33 @@ export default function ShopEditorPage() {
           {category ? (
             <>
               <div className={styles.catForm}>
+                {categoryLocked ? (
+                  <div className={styles.badge}>货币兑换分类由配置生成，保存时会按当前配置刷新，不可编辑。</div>
+                ) : null}
                 <label>
                   分类名
                   <input
                     value={category.name}
-                    onChange={(e) =>
+                    disabled={categoryLocked}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (next.trim() === EXCHANGE_CATEGORY_NAME) {
+                        setError(`「${EXCHANGE_CATEGORY_NAME}」是保留分类名`);
+                        return;
+                      }
+                      setError(null);
                       updateDoc((d) => {
                         const cat = d.categoryInfos.find((c) => c.id === category.id);
-                        if (cat) cat.name = e.target.value;
-                      })
-                    }
+                        if (cat) cat.name = next;
+                      });
+                    }}
                   />
                 </label>
                 <label>
                   类型
                   <select
                     value={category.shopType}
+                    disabled={categoryLocked}
                     onChange={(e) =>
                       updateDoc((d) => {
                         const cat = d.categoryInfos.find((c) => c.id === category.id);
@@ -297,6 +429,7 @@ export default function ShopEditorPage() {
                   图标物品
                   <input
                     value={category.iconItem.id}
+                    disabled={categoryLocked}
                     onChange={(e) =>
                       updateDoc((d) => {
                         const cat = d.categoryInfos.find((c) => c.id === category.id);
@@ -308,20 +441,22 @@ export default function ShopEditorPage() {
               </div>
               <div className={styles.paneHead}>
                 <span>商品</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateDoc((d) => {
-                      const cat = d.categoryInfos.find((c) => c.id === category.id);
-                      if (!cat) return;
-                      const row = emptyMerchant(cat.shopType);
-                      cat.merchants.push(row);
-                      setMerchantId(row.id);
-                    })
-                  }
-                >
-                  新增商品
-                </button>
+                {categoryLocked ? null : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateDoc((d) => {
+                        const cat = d.categoryInfos.find((c) => c.id === category.id);
+                        if (!cat) return;
+                        const row = emptyMerchant(cat.shopType);
+                        cat.merchants.push(row);
+                        setMerchantId(row.id);
+                      })
+                    }
+                  >
+                    新增商品
+                  </button>
+                )}
               </div>
               <ul className={styles.merchantList}>
                 {category.merchants.map((row) => (
@@ -336,18 +471,32 @@ export default function ShopEditorPage() {
                       onClick={() => setMerchantId(row.id)}
                     >
                       <ItemIcon
-                        displayName={row.itemResult.id || "未设置"}
+                        displayName={
+                          itemMeta[row.itemResult.id]?.displayName ||
+                          row.itemResult.id ||
+                          "未设置"
+                        }
                         id={row.itemResult.id || "unknown"}
-                        iconUrl={iconUrlFromItemId(row.itemResult.id)}
-                        size={28}
+                        modId={itemMeta[row.itemResult.id]?.modId}
+                        iconUrl={
+                          itemMeta[row.itemResult.id]?.iconUrl ||
+                          iconUrlFromItemId(row.itemResult.id)
+                        }
+                        size={36}
                       />
-                      <span>
-                        <strong>{row.itemResult.id || "未设置结果物品"}</strong>
-                        <em>
-                          {category.shopType === "currency"
-                            ? `${row.tradeType === "sell" ? "卖出" : "买入"} · ${row.money}`
-                            : `A ${row.itemA?.id || "—"} / B ${row.itemB?.id || "—"}`}
+                      <span className={styles.merchantText}>
+                        <strong className={styles.merchantName}>
+                          {itemTitle(
+                            row.itemResult.id,
+                            row.itemResult.count,
+                            itemMeta,
+                            "未设置结果物品",
+                          )}
+                        </strong>
+                        <em className={styles.merchantId}>
+                          {row.itemResult.id || "未设置物品 ID"}
                         </em>
+                        <em>{merchantSubtitle(category.shopType, row, itemMeta)}</em>
                       </span>
                     </button>
                   </li>
@@ -364,6 +513,8 @@ export default function ShopEditorPage() {
             <MerchantForm
               shopType={category.shopType}
               merchant={merchant}
+              readOnly={categoryLocked}
+              pricingConfig={pricingConfig}
               onChange={(next) =>
                 updateDoc((d) => {
                   const cat = d.categoryInfos.find((c) => c.id === category.id);
@@ -393,17 +544,31 @@ export default function ShopEditorPage() {
 function MerchantForm({
   shopType,
   merchant,
+  readOnly = false,
+  pricingConfig,
   onChange,
   onDelete,
 }: {
   shopType: string;
   merchant: ShopMerchant;
+  readOnly?: boolean;
+  pricingConfig: PricingConfigPublic | null;
   onChange: (next: ShopMerchant) => void;
   onDelete: () => void;
 }) {
   const [picker, setPicker] = useState<null | "result" | "a" | "b">(null);
   const merchantRef = useRef(merchant);
   merchantRef.current = merchant;
+  const priceTiers = useMemo(() => {
+    const amount = Math.max(0, Math.floor(Number(merchant.money) || 0));
+    if (amount <= 0) return [];
+    const denoms = pricingConfig?.denominations?.length
+      ? pricingConfig.denominations
+      : FALLBACK_DENOMS;
+    const preferLow =
+      merchant.tradeType === "sell" ? Boolean(pricingConfig?.sell_prefer_low ?? true) : false;
+    return packTwoTiers(amount, denoms, preferLow).tiers;
+  }, [merchant.money, merchant.tradeType, pricingConfig]);
 
   function patch(partial: Partial<ShopMerchant>) {
     onChange({ ...merchantRef.current, ...partial });
@@ -420,10 +585,15 @@ function MerchantForm({
     <div className={styles.form}>
       <div className={styles.paneHead}>
         <span>商品编辑</span>
-        <button type="button" onClick={onDelete}>
-          删除商品
-        </button>
+        {readOnly ? null : (
+          <button type="button" onClick={onDelete}>
+            删除商品
+          </button>
+        )}
       </div>
+      {readOnly ? (
+        <div className={styles.badge}>货币兑换商品只读，内容来自配置中的货币阶梯。</div>
+      ) : null}
       {merchant.hasAdvanced ? (
         <div className={styles.badge}>该商品含高级配置，保存时会保留</div>
       ) : null}
@@ -431,6 +601,7 @@ function MerchantForm({
       <StackField
         label="结果物品"
         stack={merchant.itemResult}
+        readOnly={readOnly}
         onChange={(stack) => setStack("itemResult", stack || { id: "", count: 1 })}
         onPick={() => setPicker("result")}
       />
@@ -441,6 +612,7 @@ function MerchantForm({
             交易方向
             <select
               value={merchant.tradeType}
+              disabled={readOnly}
               onChange={(e) => patch({ tradeType: e.target.value })}
             >
               <option value="buy">买入（玩家付钱拿物品）</option>
@@ -454,26 +626,35 @@ function MerchantForm({
               min={0}
               step="0.1"
               value={merchant.money}
+              disabled={readOnly}
               onChange={(e) => patch({ money: Number(e.target.value) })}
             />
           </label>
-          <SuggestPrice
-            itemId={merchant.itemResult.id}
-            tradeType={merchant.tradeType}
-            onApply={(money) => patch({ money })}
-          />
+          <div className={styles.priceBreak}>
+            <span>货币拆分</span>
+            <TierBreakdown tiers={priceTiers} />
+          </div>
+          {readOnly ? null : (
+            <SuggestPrice
+              itemId={merchant.itemResult.id}
+              tradeType={merchant.tradeType}
+              onApply={(money) => patch({ money })}
+            />
+          )}
         </>
       ) : (
         <>
           <StackField
             label="支付物品 A"
             stack={merchant.itemA || { id: "", count: 1 }}
+            readOnly={readOnly}
             onChange={(stack) => setStack("itemA", stack)}
             onPick={() => setPicker("a")}
           />
           <StackField
             label="支付物品 B"
             stack={merchant.itemB || { id: "", count: 1 }}
+            readOnly={readOnly}
             onChange={(stack) => setStack("itemB", stack)}
             onPick={() => setPicker("b")}
           />
@@ -485,11 +666,12 @@ function MerchantForm({
         <input
           type="number"
           value={merchant.stock}
+          disabled={readOnly}
           onChange={(e) => patch({ stock: Number(e.target.value) })}
         />
       </label>
 
-      {picker ? (
+      {picker && !readOnly ? (
         <ItemPicker
           onClose={() => setPicker(null)}
           onSelect={(item) => {
@@ -515,11 +697,13 @@ function MerchantForm({
 function StackField({
   label,
   stack,
+  readOnly = false,
   onChange,
   onPick,
 }: {
   label: string;
   stack: ShopItemStack;
+  readOnly?: boolean;
   onChange: (stack: ShopItemStack | null) => void;
   onPick: () => void;
 }) {
@@ -529,9 +713,11 @@ function StackField({
     <div className={styles.stack}>
       <div className={styles.stackHead}>
         <span>{label}</span>
-        <button type="button" onClick={onPick}>
-          挑选
-        </button>
+        {readOnly ? null : (
+          <button type="button" onClick={onPick}>
+            挑选
+          </button>
+        )}
       </div>
       <div className={styles.stackRow}>
         <ItemIcon
@@ -543,12 +729,14 @@ function StackField({
         <input
           value={stack.id}
           placeholder="namespace:path"
+          disabled={readOnly}
           onChange={(e) => onChange({ ...stackRef.current, id: e.target.value })}
         />
         <input
           type="number"
           min={1}
           value={stack.count}
+          disabled={readOnly}
           onChange={(e) =>
             onChange({ ...stackRef.current, count: Number(e.target.value) || 1 })
           }
@@ -574,14 +762,23 @@ function SuggestPrice({
       return;
     }
     try {
-      const detail = await fetchItemDetail(itemId);
-      const value = tradeType === "sell" ? detail.sell_vss : detail.buy_vss;
+      const [detail, cfg] = await Promise.all([
+        fetchItemDetail(itemId),
+        fetchPricingConfig().catch(() => null as PricingConfigPublic | null),
+      ]);
+      const scale = clampScale(
+        readStoredScale(cfg?.scale ?? 10),
+        cfg?.min_scale,
+        cfg?.max_scale,
+      );
+      const quote = quoteFromDetail(detail, scale, cfg);
+      const value = tradeType === "sell" ? quote?.sell_vss : quote?.buy_vss;
       if (value == null) {
         setHint("该物品暂无建议价");
         return;
       }
       onApply(value);
-      setHint(`已填入建议价 ${value}`);
+      setHint(`已填入建议价 ${value}（倍率 ${scale}）`);
     } catch (e) {
       setHint(e instanceof Error ? e.message : String(e));
     }

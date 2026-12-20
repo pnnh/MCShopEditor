@@ -8,6 +8,8 @@ from typing import Any, Sequence
 import nbtlib
 from nbtlib.tag import Byte, Compound, Double, Int, List, String
 
+from pricing import DEFAULT_DENOMS
+
 
 RENDER_ITEM = "viscript_shop.data.merchant.itemDisplay.renderMode.item"
 COMPARE_ALL = "viscript_lib.item_stack_compare_mode.all_components"
@@ -23,6 +25,9 @@ AGG_INHERIT = "viscript_shop.data.promotion.aggregation.inherit"
 AGG_ADD = "viscript_shop.data.promotion.aggregation.add"
 FLAG_OR = "viscript_shop.data.flag_group.group_mode.or"
 LOCK_SHOW = "viscript_shop.data.shop.lockedItemVisibility.show_with_lock"
+EXCHANGE_CATEGORY_NAME = "货币兑换"
+EXCHANGE_CATEGORY_ID = "currency_exchange"
+EXCHANGE_ICON_ID = "lightmanscurrency:coin_gold"
 
 
 def _uid() -> str:
@@ -213,18 +218,47 @@ def make_category(
     )
 
 
-def exchange_merchants() -> list[Compound]:
-    """Barter lines for LC coin ladder + emerald ↔ emerald coin (item_for_item)."""
-    pairs = [
-        ("lightmanscurrency:coin_copper", 10, "lightmanscurrency:coin_iron", 1),
-        ("lightmanscurrency:coin_iron", 10, "lightmanscurrency:coin_gold", 1),
-        ("lightmanscurrency:coin_gold", 10, "lightmanscurrency:coin_emerald", 1),
-        ("lightmanscurrency:coin_emerald", 10, "lightmanscurrency:coin_diamond", 1),
-        ("lightmanscurrency:coin_diamond", 10, "lightmanscurrency:coin_netherite", 1),
-        ("minecraft:emerald", 1, "lightmanscurrency:coin_emerald", 1),
-    ]
+def _denom_fields(raw: Any) -> tuple[str, str, int, tuple[str, ...]]:
+    if isinstance(raw, dict):
+        aliases = tuple(str(a) for a in (raw.get("aliases") or ()) if str(a).strip())
+        return (
+            str(raw.get("id") or ""),
+            str(raw.get("kind") or "item"),
+            int(raw.get("value") or 0),
+            aliases,
+        )
+    aliases = tuple(str(a) for a in (getattr(raw, "aliases", ()) or ()) if str(a).strip())
+    return (
+        str(getattr(raw, "id", "") or ""),
+        str(getattr(raw, "kind", "item") or "item"),
+        int(getattr(raw, "value", 0) or 0),
+        aliases,
+    )
+
+
+def exchange_pairs(denoms: Sequence[Any] | None = None) -> list[tuple[str, int, str, int]]:
+    """Adjacent item-denom barters plus alias ↔ denom interchange."""
+    rows = [_denom_fields(d) for d in (denoms if denoms is not None else DEFAULT_DENOMS)]
+    items = sorted(
+        [row for row in rows if row[1] == "item" and row[0] and row[2] > 0],
+        key=lambda row: row[2],
+    )
+    pairs: list[tuple[str, int, str, int]] = []
+    for low, high in zip(items, items[1:]):
+        if high[2] % low[2] != 0:
+            continue
+        pairs.append((low[0], high[2] // low[2], high[0], 1))
+    for denom_id, _kind, _value, aliases in items:
+        for alias in aliases:
+            if alias != denom_id:
+                pairs.append((alias, 1, denom_id, 1))
+    return pairs
+
+
+def exchange_merchants(denoms: Sequence[Any] | None = None) -> list[Compound]:
+    """Barter lines for LC coin ladder + alias interchange (item_for_item)."""
     out: list[Compound] = []
-    for a_id, a_n, b_id, b_n in pairs:
+    for a_id, a_n, b_id, b_n in exchange_pairs(denoms):
         out.append(
             make_merchant(
                 b_id,
@@ -244,12 +278,79 @@ def exchange_merchants() -> list[Compound]:
     return out
 
 
+def exchange_icon_id(denoms: Sequence[Any] | None = None) -> str:
+    items = [
+        _denom_fields(d)
+        for d in (denoms if denoms is not None else DEFAULT_DENOMS)
+        if _denom_fields(d)[1] == "item"
+    ]
+    ids = [row[0] for row in items]
+    if EXCHANGE_ICON_ID in ids:
+        return EXCHANGE_ICON_ID
+    return ids[-1] if ids else EXCHANGE_ICON_ID
+
+
+def _merchant_signature(merchant: dict[str, Any]) -> tuple[Any, ...]:
+    result = merchant.get("itemResult") if isinstance(merchant.get("itemResult"), dict) else {}
+    item_a = merchant.get("itemA") if isinstance(merchant.get("itemA"), dict) else {}
+    item_b = merchant.get("itemB") if isinstance(merchant.get("itemB"), dict) else {}
+    return (
+        str(result.get("id") or ""),
+        int(result.get("count") or 1),
+        str(item_a.get("id") or ""),
+        int(item_a.get("count") or 0),
+        str(item_b.get("id") or ""),
+        int(item_b.get("count") or 0),
+    )
+
+
+def exchange_category_document(
+    denoms: Sequence[Any] | None = None,
+    *,
+    category_id: str | None = None,
+    previous_merchants: Sequence[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Editable JSON for the reserved 货币兑换 category."""
+    old_ids: dict[tuple[Any, ...], str] = {}
+    for merchant in previous_merchants or []:
+        if isinstance(merchant, dict) and merchant.get("id"):
+            old_ids[_merchant_signature(merchant)] = str(merchant["id"])
+    merchants: list[dict[str, Any]] = []
+    for a_id, a_n, b_id, b_n in exchange_pairs(denoms):
+        for result_id, result_n, pay_id, pay_n in (
+            (b_id, b_n, a_id, a_n),
+            (a_id, a_n, b_id, b_n),
+        ):
+            row = {
+                "id": "",
+                "tradeType": "buy",
+                "money": 0,
+                "stock": -1,
+                "itemResult": {"id": result_id, "count": result_n},
+                "itemA": {"id": pay_id, "count": pay_n},
+                "itemB": None,
+                "hasAdvanced": False,
+            }
+            row["id"] = old_ids.get(_merchant_signature(row)) or _uid()
+            merchants.append(row)
+    return {
+        "id": category_id or EXCHANGE_CATEGORY_ID,
+        "name": EXCHANGE_CATEGORY_NAME,
+        "shopType": "item_for_item",
+        "iconItem": {"id": exchange_icon_id(denoms), "count": 1},
+        "merchants": merchants,
+        "hasAdvanced": False,
+        "reserved": True,
+    }
+
+
 def build_shop(
     rows: Sequence[dict[str, Any]],
     *,
     shop_name: str = "MCFusion 导出商店",
     include_sell: bool = True,
     max_per_category: int | None = None,
+    denoms: Sequence[Any] | None = None,
 ) -> nbtlib.File:
     """rows: {id, buy_vss, sell_vss, buy_tiers?, sell_tiers?, category?}
 
@@ -299,10 +400,10 @@ def build_shop(
 
     categories.append(
         make_category(
-            "货币兑换",
-            "lightmanscurrency:coin_gold",
-            exchange_merchants(),
-            category_id="currency_exchange",
+            EXCHANGE_CATEGORY_NAME,
+            exchange_icon_id(denoms),
+            exchange_merchants(denoms),
+            category_id=EXCHANGE_CATEGORY_ID,
             shop_type=SHOP_BARTER,
         )
     )

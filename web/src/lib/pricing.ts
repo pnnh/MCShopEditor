@@ -145,6 +145,39 @@ export type ScaledQuote = {
   scale: number;
 };
 
+export function quoteFromDetail(
+  detail: {
+    buy_vss?: number;
+    fee?: number;
+    min_vss?: number;
+    effective_score?: number;
+    score?: number | null;
+    pricing_basis?: string | null;
+    config_scale?: number;
+  } | null,
+  scale: number,
+  pricingConfig: PricingConfigPublic | null,
+): ScaledQuote | null {
+  if (!detail || detail.buy_vss == null) return null;
+  const fee = detail.fee ?? pricingConfig?.fee ?? 0.2;
+  const minVss = detail.min_vss ?? pricingConfig?.min_vss ?? 1;
+  const denoms = pricingConfig?.denominations?.length
+    ? pricingConfig.denominations
+    : FALLBACK_DENOMS;
+  return quoteAtScale({
+    effectiveScore: detail.effective_score,
+    caScore: detail.score,
+    fee,
+    minVss,
+    scale,
+    denoms,
+    sellPreferLow: pricingConfig?.sell_prefer_low ?? true,
+    pricingBasis: detail.pricing_basis,
+    serverBuyVss: detail.buy_vss,
+    configScale: detail.config_scale ?? pricingConfig?.scale ?? 10,
+  });
+}
+
 export function quoteAtScale(opts: {
   effectiveScore: number | null | undefined;
   caScore: number | null | undefined;

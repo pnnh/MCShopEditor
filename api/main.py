@@ -45,8 +45,10 @@ from icons import public_icon_url, validate_icon_rel  # noqa: E402
 from shop_codec import ShopCodecError  # noqa: E402
 from shop_library import (  # noqa: E402
     ShopLibraryError,
+    append_currency_merchants,
     create_shop,
     delete_shop,
+    exchange_category_for_config,
     import_shop_bytes,
     list_shops,
     load_shop,
@@ -293,6 +295,12 @@ def pricing_config() -> dict[str, Any]:
     }
 
 
+@app.get("/api/config/exchange")
+def exchange_config() -> dict[str, Any]:
+    """Reserved 货币兑换 category generated from config denominations."""
+    return exchange_category_for_config()
+
+
 @app.get("/api/items")
 def list_items(
     q: str | None = Query(None, description="JEI-like search: text, @mod, #tag"),
@@ -492,6 +500,33 @@ def shops_get(shop_id: str) -> dict[str, Any]:
 def shops_save(shop_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     try:
         return save_shop(shop_id, payload)
+    except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
+        _raise_shop_error(e)
+        raise  # pragma: no cover
+
+
+@app.post("/api/shops/{shop_id}/merchants")
+def shops_append_merchants(shop_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    category_id = str(payload.get("categoryId") or "").strip()
+    item_id = str(payload.get("itemId") or "").strip()
+    trades = payload.get("trades")
+    count = payload.get("count", 1)
+    try:
+        count_n = int(count)
+    except (TypeError, ValueError) as e:
+        raise HTTPException(status_code=400, detail="物品数量无效") from e
+    if not category_id:
+        raise HTTPException(status_code=400, detail="请选择分类")
+    if not isinstance(trades, list):
+        raise HTTPException(status_code=400, detail="请至少选择一种交易方向")
+    try:
+        return append_currency_merchants(
+            shop_id,
+            category_id=category_id,
+            item_id=item_id,
+            trades=trades,
+            count=count_n,
+        )
     except (ShopLibraryError, ShopCodecError, FileNotFoundError) as e:
         _raise_shop_error(e)
         raise  # pragma: no cover

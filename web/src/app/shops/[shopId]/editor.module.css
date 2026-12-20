@@ -82,7 +82,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 220px 1fr 320px;
+  grid-template-columns: 280px 1fr 340px;
 }
 
 .cats,
@@ -102,10 +102,36 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
   padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--border);
   font-size: 0.82rem;
   font-weight: 600;
+}
+
+.paneActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.paneHead button:disabled,
+.form input:disabled,
+.form select:disabled,
+.catForm input:disabled,
+.catForm select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.priceBreak {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .cats ul,
@@ -142,6 +168,27 @@
 .modalCard li span {
   display: flex;
   flex-direction: column;
+}
+
+.merchantText {
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.merchantName {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.merchantId {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .merchantBtn em,

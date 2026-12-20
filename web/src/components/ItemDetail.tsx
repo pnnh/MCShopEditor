@@ -2,11 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import type { ItemDetail as ItemDetailType } from "@/lib/types";
-import {
-  FALLBACK_DENOMS,
-  quoteAtScale,
-  type PricingConfigPublic,
-} from "@/lib/pricing";
+import { quoteFromDetail, type PricingConfigPublic } from "@/lib/pricing";
 import { ItemIcon } from "./ItemIcon";
 import { ScaleSelect } from "./ScaleSelect";
 import { TierBreakdown } from "./TierBreakdown";
@@ -19,6 +15,7 @@ type Props = {
   scale: number;
   onScaleChange: (scale: number) => void;
   pricingConfig: PricingConfigPublic | null;
+  onAddToShop?: () => void;
 };
 
 function Row({ label, value }: { label: string; value: ReactNode }) {
@@ -37,27 +34,12 @@ export function ItemDetailPanel({
   scale,
   onScaleChange,
   pricingConfig,
+  onAddToShop,
 }: Props) {
-  const quote = useMemo(() => {
-    if (!detail || detail.buy_vss == null) return null;
-    const fee = detail.fee ?? pricingConfig?.fee ?? 0.2;
-    const minVss = detail.min_vss ?? pricingConfig?.min_vss ?? 1;
-    const denoms = pricingConfig?.denominations?.length
-      ? pricingConfig.denominations
-      : FALLBACK_DENOMS;
-    return quoteAtScale({
-      effectiveScore: detail.effective_score,
-      caScore: detail.score,
-      fee,
-      minVss,
-      scale,
-      denoms,
-      sellPreferLow: pricingConfig?.sell_prefer_low ?? true,
-      pricingBasis: detail.pricing_basis,
-      serverBuyVss: detail.buy_vss,
-      configScale: detail.config_scale ?? pricingConfig?.scale ?? 10,
-    });
-  }, [detail, scale, pricingConfig]);
+  const quote = useMemo(
+    () => quoteFromDetail(detail, scale, pricingConfig),
+    [detail, scale, pricingConfig],
+  );
 
   if (!detail && !loading && !error) {
     return (
@@ -88,6 +70,16 @@ export function ItemDetailPanel({
               <h2 className={styles.name}>{detail.displayName}</h2>
               <p className={styles.id}>{detail.id}</p>
             </div>
+            {onAddToShop ? (
+              <button
+                type="button"
+                className={styles.addBtn}
+                onClick={onAddToShop}
+                disabled={detail.buy_vss == null}
+              >
+                加入商店
+              </button>
+            ) : null}
           </div>
           <dl className={styles.props}>
             <Row label="模组 ID" value={detail.modId || "—"} />

@@ -364,6 +364,7 @@ def main() -> int:
                 shop_name=args.shop_name,
                 include_sell=not args.buy_only,
                 max_per_category=args.max_per_category,
+                denoms=args.denoms,
             )
             shop_path = out / "mcfusion_export.shop"
             save_shop(str(shop_path), shop)
